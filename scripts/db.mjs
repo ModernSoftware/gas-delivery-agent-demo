@@ -55,6 +55,8 @@ try {
     sql(read('db/verify.sql'));
   else if (command === 'test')
     sql(read('tests/database.sql'));
+  else if (command === 'coverage-fixtures')
+    sql(read('db/workshops/02-serviceability.sql'));
   else if (command === 'inspect')
     sql(`SELECT scenario_id, demo_now, locale FROM gas_demo.demo_metadata;
         SELECT customer_number,display_name,status FROM gas_demo.customers WHERE id=${literal(config.customerId)};

@@ -43,3 +43,7 @@ The anchor is `2026-11-17T12:00:00.000Z` (Montevideo 09:00). The oldest order wa
 The active statuses are seeded snapshots. Driver assignment tables, routes and moving GPS are future work. The pending customer intentionally has no prior approved purchases.
 
 `db:seed` is transactional, version/fingerprint checked and does not overwrite existing work. A changed fixture or generator that changes the dataset requires a deliberate local reset. `db:verify` checks the baseline facts; it may appropriately fail after manually changing a known fixture order's status. Do not interpret it as a general live-application health endpoint.
+
+## Optional coverage addresses
+
+`npm run db:coverage-fixtures` adds `address-a-zone-b`, `address-a-boundary` and `address-a-outside`, all owned by `customer-a`. The original fixture remains five addresses; with this workshop extension the database has eight. Customers and order history are unchanged. The command uses `db/workshops/02-serviceability.sql`, is idempotent, and refuses conflicting ownership/coordinates. The boundary point is covered; the outside point has no stored zone. Reset removes the optional addresses; run the fixture command again afterwards.

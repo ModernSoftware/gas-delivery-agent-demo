@@ -2,9 +2,9 @@
 
 A Spanish-language, local-first lab demonstrating **Modern MCP Forge → MCPack → Strands Agents → Terraform/AWS**. Working fictional provider: **Gas a Casa — Demo**.
 
-**Current stage: local foundation.** The database, deterministic fixtures, setup commands and verification checks are implemented. The MCP tools, agent, website, JWT propagation, Cognito and AWS deployment are upcoming work. All customers, addresses, products, prices, orders and payments are fictional. No gas is sold or delivered.
+**Current stage: first native Node tool completed.** The database, deterministic fixtures and `list_products` tool are implemented, with six Forge cases. The next hands-on exercise adds Python delivery coverage. The agent, website, JWT propagation, Cognito and AWS deployment are upcoming work. All customers, addresses, products, prices, orders and payments are fictional. No gas is sold or delivered.
 
-Diego creates the Forge project, declares each tool and wires/tests its handler. Supporting code and infrastructure arrive incrementally through pull requests. This repository intentionally does **not** include a pre-created `forge.project.json`, `mcpack.json`, native worker or `forge.cases.json` yet.
+Diego creates the Forge project, declares each tool and wires/tests its handler. Supporting code and infrastructure arrive incrementally through pull requests. His first Forge-generated project, native manifest, Node worker and six named cases are committed under `gas-mcp-server/`.
 
 ## Start here
 
@@ -37,13 +37,20 @@ npm run db:test
 npm run db:inspect
 ```
 
-`npm ci` currently installs no application dependencies; the foundation uses Node's standard library. Native tool dependencies will belong to the source created in Forge.
+Root `npm ci` installs development dependencies for the standalone MCP check. Install the native source's own runtime dependency separately:
+
+```sh
+npm ci --prefix gas-mcp-server/native/gas-delivery
+npm run test:mcp
+```
+
+The MCP check requires the seeded database. It starts MCPack over stdio and calls the real Node tool; no model or AWS account is involved.
 
 Expected verification: **5 customers, 25 orders, 25 order items**. The default customer is Ana Demo (`customer-a` / `CLI-DEMO-0001`), with seven orders. Her active order `ORD-DEMO-0025` is `out_for_delivery`, total **110000 minor units = UYU 1,100.00**. Its tracking number is `SEG-DEMO-0025`.
 
 The fixed scenario clock is **2026-11-17 12:00 UTC**, displayed as **09:00 in Montevideo**. History is stable across runs; it does not become “today” every time you seed. Use the clock in `gas_demo.demo_metadata` when demonstrating relative-time questions.
 
-Next: follow [Workshop 1 — create the Node catalog tool in Forge](docs/workshops/01-list-products.md).
+Open `gas-mcp-server/` in Forge. Continue with [Workshop 2 — add Python delivery coverage](docs/workshops/02-check-serviceability.md). [Workshop 1](docs/workshops/01-list-products.md) records the completed Node exercise.
 
 ## Daily commands
 
@@ -55,6 +62,7 @@ Next: follow [Workshop 1 — create the Node catalog tool in Forge](docs/worksho
 | `npm run db:seed` | Insert the scenario once; subsequent runs preserve existing data |
 | `npm run db:verify` | Check seeded facts and cross-table data consistency |
 | `npm run db:test` | Negative constraint checks inside a rolled-back transaction |
+| `npm run db:coverage-fixtures` | Add three synthetic addresses for the Python workshop; preserve existing data |
 | `npm run db:inspect` | Show the configured demo customer and their order history |
 | `npm run db:reset -- --confirm=gas-delivery-demo-local` | Delete/recreate only this lab's `gas_demo` schema and reseed |
 
@@ -72,8 +80,8 @@ PostgreSQL is published only at `127.0.0.1:54329`. If that port is occupied, upd
 | `scripts/db.mjs` | Cross-platform Docker/psql orchestration |
 | `tests/` and `db/verify.sql` | Fixture, configuration and real database checks |
 | `docs/workshops/` | Manual Forge exercises and supplied code to wire |
-| `native/gas-delivery/` | **Created by you in Forge later**; one exportable mixed-language source |
-| `forge.project.json`, `forge.cases.json` | **Generated/saved through Forge later**, then committed |
+| `gas-mcp-server/native/gas-delivery/` | Forge-generated native source; Node implemented, Python next |
+| `gas-mcp-server/forge.project.json`, `gas-mcp-server/forge.cases.json` | Committed Forge project and named cases |
 
 See [roadmap and issues](docs/roadmap.md), [architecture](docs/architecture.md), [fixture reference](docs/data.md), [identity decision](docs/decisions/001-local-identity.md), [verification](docs/testing.md), and [working together](CONTRIBUTING.md).
 

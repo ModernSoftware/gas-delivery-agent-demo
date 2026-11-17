@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "engines": { "node": ">=22.16.0" },
+  "engines": {
+    "node": ">=22.16.0"
+  },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "check": "node scripts/check.mjs",
@@ -15,6 +17,12 @@
     "db:verify": "node --env-file-if-exists=.env scripts/db.mjs verify",
     "db:test": "node --env-file-if-exists=.env scripts/db.mjs test",
     "db:inspect": "node --env-file-if-exists=.env scripts/db.mjs inspect",
-    "db:reset": "node --env-file-if-exists=.env scripts/db.mjs reset"
+    "db:reset": "node --env-file-if-exists=.env scripts/db.mjs reset",
+    "test:mcp": "node --env-file-if-exists=.env --test tests/mcp.integration.mjs",
+    "db:coverage-fixtures": "node --env-file-if-exists=.env scripts/db.mjs coverage-fixtures"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modern-software/mcpack": "0.9.1"
   }
 }

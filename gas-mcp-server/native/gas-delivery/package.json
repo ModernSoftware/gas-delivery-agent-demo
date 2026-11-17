@@ -3,14 +3,8 @@
   "private": true,
   "type": "module",
   "version": "1.0.0",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "license": "Apache-2.0",
+  "description": "Native Node and Python capabilities for the Gas Delivery Agent Demo.",
   "dependencies": {
     "pg": "8.23.1"
   }
