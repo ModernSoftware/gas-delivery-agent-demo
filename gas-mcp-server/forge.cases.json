@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "All products",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_products",
+      "arguments": {},
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "currency": "UYU",
+              "count": 5,
+              "products": [
+                {
+                  "sku": "COCINA-PORTATIL",
+                  "name": "Cocina portátil de demostración",
+                  "category": "portable_stove",
+                  "material": null,
+                  "capacityKg": null,
+                  "priceMinor": 140000,
+                  "currency": "UYU",
+                  "available": 5
+                },
+                {
+                  "sku": "EX-ACERO-13",
+                  "name": "Cambio de garrafa de acero de 13 kg",
+                  "category": "cylinder_exchange",
+                  "material": "steel",
+                  "capacityKg": 13,
+                  "priceMinor": 95000,
+                  "currency": "UYU",
+                  "available": 12
+                },
+                {
+                  "sku": "EX-ACERO-45",
+                  "name": "Cambio de cilindro de acero de 45 kg",
+                  "category": "cylinder_exchange",
+                  "material": "steel",
+                  "capacityKg": 45,
+                  "priceMinor": 320000,
+                  "currency": "UYU",
+                  "available": 4
+                },
+                {
+                  "sku": "EX-COMPUESTO-10",
+                  "name": "Cambio de garrafa de material compuesto de 10 kg",
+                  "category": "cylinder_exchange",
+                  "material": "composite",
+                  "capacityKg": 10,
+                  "priceMinor": 80000,
+                  "currency": "UYU",
+                  "available": 8
+                },
+                {
+                  "sku": "NV-ACERO-13",
+                  "name": "Garrafa nueva de acero de 13 kg, llena",
+                  "category": "filled_cylinder",
+                  "material": "steel",
+                  "capacityKg": 13,
+                  "priceMinor": 220000,
+                  "currency": "UYU",
+                  "available": 6
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "id": "07793b2f-5712-47c7-9d45-441f30e215bf",
+      "schemaHash": "e73dc3219ce4db4e9e163b93e93d8e724228533439dd08b091c1d151a83bf643"
+    },
+    {
+      "name": "Exchanges",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_products",
+      "arguments": {
+        "category": "cylinder_exchange"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "currency": "UYU",
+              "count": 3,
+              "products": [
+                {
+                  "sku": "EX-ACERO-13",
+                  "name": "Cambio de garrafa de acero de 13 kg",
+                  "category": "cylinder_exchange",
+                  "material": "steel",
+                  "capacityKg": 13,
+                  "priceMinor": 95000,
+                  "currency": "UYU",
+                  "available": 12
+                },
+                {
+                  "sku": "EX-ACERO-45",
+                  "name": "Cambio de cilindro de acero de 45 kg",
+                  "category": "cylinder_exchange",
+                  "material": "steel",
+                  "capacityKg": 45,
+                  "priceMinor": 320000,
+                  "currency": "UYU",
+                  "available": 4
+                },
+                {
+                  "sku": "EX-COMPUESTO-10",
+                  "name": "Cambio de garrafa de material compuesto de 10 kg",
+                  "category": "cylinder_exchange",
+                  "material": "composite",
+                  "capacityKg": 10,
+                  "priceMinor": 80000,
+                  "currency": "UYU",
+                  "available": 8
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "id": "1e318ec5-635a-4f2c-ab0c-268cdc1a4c32",
+      "schemaHash": "e73dc3219ce4db4e9e163b93e93d8e724228533439dd08b091c1d151a83bf643"
+    },
+    {
+      "name": "New filled cylinder",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_products",
+      "arguments": {
+        "category": "filled_cylinder"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "currency": "UYU",
+              "count": 1,
+              "products": [
+                {
+                  "sku": "NV-ACERO-13",
+                  "name": "Garrafa nueva de acero de 13 kg, llena",
+                  "category": "filled_cylinder",
+                  "material": "steel",
+                  "capacityKg": 13,
+                  "priceMinor": 220000,
+                  "currency": "UYU",
+                  "available": 6
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "id": "f222a3d0-5d36-44c2-8ea9-d65a8da0fdbe",
+      "schemaHash": "e73dc3219ce4db4e9e163b93e93d8e724228533439dd08b091c1d151a83bf643"
+    },
+    {
+      "name": "Portable stove",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_products",
+      "arguments": {
+        "category": "portable_stove"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "currency": "UYU",
+              "count": 1,
+              "products": [
+                {
+                  "sku": "COCINA-PORTATIL",
+                  "name": "Cocina portátil de demostración",
+                  "category": "portable_stove",
+                  "material": null,
+                  "capacityKg": null,
+                  "priceMinor": 140000,
+                  "currency": "UYU",
+                  "available": 5
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "id": "65193316-2032-4eb2-9ef8-89e3cd5a7351",
+      "schemaHash": "e73dc3219ce4db4e9e163b93e93d8e724228533439dd08b091c1d151a83bf643"
+    },
+    {
+      "name": "Invalid category",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_products",
+      "arguments": {
+        "category": "industrial"
+      },
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/category"
+      },
+      "id": "431166bd-b5f6-4d68-ac04-c6475e7fdc4b",
+      "schemaHash": "e73dc3219ce4db4e9e163b93e93d8e724228533439dd08b091c1d151a83bf643"
+    },
+    {
+      "name": "Unexpected customer argument",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_products",
+      "arguments": {
+        "category": "filled_cylinder",
+        "customer_id": "customer-b"
+      },
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/customer_id"
+      },
+      "id": "5185f4d5-9a31-47f3-894f-8e32e3aede7b",
+      "schemaHash": "e73dc3219ce4db4e9e163b93e93d8e724228533439dd08b091c1d151a83bf643"
+    }
+  ]
+}

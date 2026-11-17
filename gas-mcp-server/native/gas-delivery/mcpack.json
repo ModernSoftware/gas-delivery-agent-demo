@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "name": "gas-delivery",
+  "version": "1.0.0",
+  "workers": {
+    "main": {
+      "runtime": "node",
+      "module": "./handlers.mjs",
+      "inheritEnv": ["APP_ENV", "DATABASE_URL", "DEMO_CUSTOMER_ID"]
+    }
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "worker": "main",
+      "handler": "list_products",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "Categoría opcional del producto.",
+            "enum": [
+              "cylinder_exchange",
+              "filled_cylinder",
+              "portable_stove"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Lista los productos disponibles del catálogo de demostración, con precios en centésimos de UYU y existencias actuales. Puede filtrar por categoría. No crea pedidos."
+    }
+  ],
+  "resources": [],
+  "prompts": []
+}

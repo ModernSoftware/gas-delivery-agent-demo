@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "id": "3ec68def-9eb0-4f05-b73d-a25194aecd63",
+    "name": "Gas MCP Server",
+    "description": "A MCPack-native MCP server to expose tools for a Gas delivery agent for LA countries"
+  },
+  "server": {
+    "name": "Gas MCP Server",
+    "version": "0.1.0",
+    "instructions": "Modern MCP Forge project: Gas MCP Server"
+  },
+  "tools": [],
+  "resources": [],
+  "prompts": [],
+  "sources": [
+    {
+      "id": "gas-delivery",
+      "kind": "native",
+      "enabled": true,
+      "manifest": "native/gas-delivery/mcpack.json"
+    }
+  ]
+}
