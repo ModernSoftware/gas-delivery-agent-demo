@@ -1,0 +1,43 @@
+name: Local foundation
+on:
+  push:
+    branches: [main, 'feat/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: cp .env.example .env
+      - run: docker compose config --quiet
+      - run: npm run db:up
+      - run: npm run db:migrate
+      - run: npm run db:seed
+      - run: npm run db:verify
+      - run: npm run db:test
+      - name: Reapply without overwriting user work
+        run: |
+          docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U demo -d gas_delivery_demo -c "UPDATE gas_demo.inventory SET available=11 WHERE sku='EX-ACERO-13';"
+          npm run db:migrate
+          npm run db:seed
+          docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U demo -d gas_delivery_demo -c "DO \$check\$ BEGIN IF (SELECT available FROM gas_demo.inventory WHERE sku='EX-ACERO-13') <> 11 THEN RAISE EXCEPTION 'Seed overwrote user work'; END IF; END \$check\$;"
+          npm run db:verify
+      - name: Verify deliberate reset
+        run: |
+          npm run db:reset -- --confirm=gas-delivery-demo-local
+          npm run db:test
+          docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U demo -d gas_delivery_demo -c "DO \$check\$ BEGIN IF (SELECT available FROM gas_demo.inventory WHERE sku='EX-ACERO-13') <> 12 THEN RAISE EXCEPTION 'Reset did not restore stock'; END IF; END \$check\$;"
+      - if: always()
+        run: docker compose logs --no-color
+      - if: always()
+        run: docker compose down --volumes
