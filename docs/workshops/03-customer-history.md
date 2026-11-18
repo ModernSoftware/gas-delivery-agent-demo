@@ -20,7 +20,7 @@ Pagination uses the last returned **owned order ID** as `nextCursor`. The server
 
 ## 2. Add the service module in VS Code
 
-Create `gas-mcp-server/native/gas-delivery/customer-service.mjs` with this supplied code. It stays inside the exportable source. Forge's code editor currently focuses on declared worker modules; a helper file belongs in VS Code.
+Create `gas-mcp-server/native/gas-delivery/services/customer-service.mjs` with this supplied code. The `services/` layout matches Diego's Workshop 3 implementation and stays inside the exportable source. Forge's code editor currently focuses on declared worker modules; a helper file belongs in VS Code.
 
 ```js
 export function createCustomerService(pool) {
@@ -243,7 +243,7 @@ Input schema for `get_order`:
 In `handlers.mjs`, add this import beside `pg`:
 
 ```js
-import { createCustomerService } from './customer-service.mjs';
+import { createCustomerService } from './services/customer-service.mjs';
 ```
 
 Inside `createWorker`, after pool setup and before its existing return, add:
@@ -285,6 +285,8 @@ Keep `customer-a` configured for this main case collection. In the following tab
 | List `{}` | Successful tool result | `/count` = `5`; `/orders/0/id` = `"ORD-DEMO-0025"`; `/nextCursor` = `"ORD-DEMO-0009"` |
 | List `{"cursor":"ORD-DEMO-0009"}` | Successful tool result | `/count` = `2`; `/orders/0/id` = `"ORD-DEMO-0005"`; `/orders/1/id` = `"ORD-DEMO-0001"`; `/nextCursor` = `null` |
 | List `{"cursor":"ORD-DEMO-0001"}` | Successful tool result | `/count` = `0`; `/nextCursor` = `null` |
+| List `{"limit":3}` | Successful tool result | `/count` = `3`; IDs `ORD-DEMO-0025`, `ORD-DEMO-0021`, `ORD-DEMO-0017`; `/nextCursor` = `"ORD-DEMO-0017"` |
+| List `{"cursor":"ORD-DEMO-0009","limit":1}` | Successful tool result | `/count` = `1`; `/orders/0/id` = `"ORD-DEMO-0005"`; `/nextCursor` = `"ORD-DEMO-0005"` |
 | List `{"limit":0}` | Input rejected before dispatch | validation path `/limit` |
 | List `{"cursor":"ORD-DEMO-0024"}` | MCP tool error | `/code` = `"INVALID_CURSOR"` (foreign order) |
 | List `{"cursor":"ORD-DEMO-9999"}` | MCP tool error | same code/message as foreign cursor |
@@ -310,7 +312,7 @@ Do not put these alternate-identity expectations into the customer-a batch: Forg
 
 ## 5. Verify and commit
 
-Run `npm run check`, `npm test`, `npm run db:verify` and `npm run test:mcp` from the repository root. The current integration suite calls the two completed tools but starts all declared workers; it will detect broken Node-module initialization. These checks do not replace running the new cases/Inspector calls. Integration coverage for the three new bindings will be added when reviewing your Forge-authored result.
+Run `npm run check`, `npm test`, `npm run db:verify` and `npm run test:mcp` from the repository root. The six integration tests now call all five tools, including pagination, historical prices, exact foreign/missing errors and the separate customer-b/c/e policies above. They run the committed worker bindings through standalone MCPack. These checks do not replace running the cases/Inspector calls in Forge. See the [review follow-up](../testing.md#workshop-3-review-follow-up) for six saved business-error cases that still need exact field assertions.
 
 For an independent database comparison:
 
@@ -320,4 +322,4 @@ docker compose exec -T db psql -X -U demo -d gas_delivery_demo -c "SELECT id,sta
 
 Commit the new helper, updated Node worker and manifest, and cases saved through Forge. Keep the existing Python worker/dependencies. There is no schema migration or reseed requirement for this workshop.
 
-Done means the agent-facing tools can discover the current customer's addresses, page through all seven of Ana's orders, retrieve historical values and reject foreign ownership. A local Strands read-only walkthrough can then consume these capabilities; quote/order writes remain a separate milestone.
+Done means the agent-facing tools can discover the current customer's addresses, page through all seven of Ana's orders, retrieve historical values and reject foreign ownership. Next, [Workshop 4](04-agent-guidance.md) supplies an MCP resource and prompt for the local Strands read-only walkthrough; quote/order writes remain a separate milestone.

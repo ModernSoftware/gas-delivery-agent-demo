@@ -2,7 +2,7 @@
 
 A Spanish-language, local-first lab demonstrating **Modern MCP Forge → MCPack → Strands Agents → Terraform/AWS**. Working fictional provider: **Gas a Casa — Demo**.
 
-**Current stage: native Node and Python tools implemented.** The database, deterministic fixtures, `list_products` and `check_serviceability` are implemented, with 15 Forge cases. The next hands-on exercise adds the current customer and owned order history. The agent, website, JWT propagation, Cognito and AWS deployment are upcoming work. All customers, addresses, products, prices, orders and payments are fictional. No gas is sold or delivered.
+**Current stage: five native Node/Python tools implemented.** The database, deterministic fixtures, catalog, coverage, current profile and owned order history are implemented, with 30 Forge cases. Six saved business-error cases still need exact field assertions; the standalone MCP suite already checks their business codes. The next hands-on exercise adds a resource and prompt for the local Strands walkthrough. The agent, website, JWT propagation, Cognito and AWS deployment are upcoming work. All customers, addresses, products, prices, orders and payments are fictional. No gas is sold or delivered.
 
 Diego creates the Forge project, declares each tool and wires/tests its handler. Supporting code and infrastructure arrive incrementally through pull requests. His Forge-generated project, native manifest, Node/Python workers and named cases are committed under `gas-mcp-server/`.
 
@@ -44,13 +44,13 @@ Root `npm ci` installs development dependencies for the standalone MCP check. In
 npm ci --prefix gas-mcp-server/native/gas-delivery
 ```
 
-Install the native Python environment using [test setup](docs/testing.md#setup-and-troubleshooting), then run `npm run test:mcp` from the repository root. It starts MCPack over stdio and calls both real tools; no model or AWS account is involved.
+Install the native Python environment using [test setup](docs/testing.md#setup-and-troubleshooting), then run `npm run test:mcp` from the repository root. It starts MCPack over stdio and calls all five real tools; no model or AWS account is involved.
 
 Expected verification: **5 customers, 25 orders, 25 order items**. The default customer is Ana Demo (`customer-a` / `CLI-DEMO-0001`), with seven orders. Her active order `ORD-DEMO-0025` is `out_for_delivery`, total **110000 minor units = UYU 1,100.00**. Its tracking number is `SEG-DEMO-0025`.
 
 The fixed scenario clock is **2026-11-17 12:00 UTC**, displayed as **09:00 in Montevideo**. History is stable across runs; it does not become “today” every time you seed. Use the clock in `gas_demo.demo_metadata` when demonstrating relative-time questions.
 
-Open `gas-mcp-server/` in Forge. Continue with [Workshop 3 — current customer and owned order history](docs/workshops/03-customer-history.md). [Workshop 1](docs/workshops/01-list-products.md) and [Workshop 2](docs/workshops/02-check-serviceability.md) record the Node/Python exercises.
+Open `gas-mcp-server/` in Forge. Complete the [Workshop 3 assertion follow-up](docs/testing.md#workshop-3-review-follow-up), then continue with [Workshop 4 — MCP guidance for the agent](docs/workshops/04-agent-guidance.md). [Workshop 1](docs/workshops/01-list-products.md), [Workshop 2](docs/workshops/02-check-serviceability.md) and [Workshop 3](docs/workshops/03-customer-history.md) record the five tool exercises.
 
 ## Daily commands
 
@@ -80,7 +80,8 @@ PostgreSQL is published only at `127.0.0.1:54329`. If that port is occupied, upd
 | `scripts/db.mjs` | Cross-platform Docker/psql orchestration |
 | `tests/` and `db/verify.sql` | Fixture, configuration and real database checks |
 | `docs/workshops/` | Manual Forge exercises and supplied code to wire |
-| `gas-mcp-server/native/gas-delivery/` | Forge-generated native source; Node catalog and Python coverage |
+| `gas-mcp-server/native/gas-delivery/` | Forge-generated native source; Node catalog/customer history and Python coverage |
+| `gas-mcp-server/native/gas-delivery/services/` | Shared domain service helpers inside the exportable source |
 | `gas-mcp-server/forge.project.json`, `gas-mcp-server/forge.cases.json` | Committed Forge project and named cases |
 
 See [roadmap and issues](docs/roadmap.md), [architecture](docs/architecture.md), [fixture reference](docs/data.md), [identity decision](docs/decisions/001-local-identity.md), [verification](docs/testing.md), and [working together](CONTRIBUTING.md).

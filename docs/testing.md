@@ -19,7 +19,7 @@ The CI workflow runs the documented Docker/Compose path on PostgreSQL 17, then r
 
 ## Workshop checks
 
-Diego has saved the six catalog cases in `gas-mcp-server/forge.cases.json` and reported successful execution in Forge and Inspector. Forge invalid-input cases can fail before reaching a worker; they do not prove standalone network validation. Foundation CI alone would not establish workshop completion.
+Diego has saved 30 cases for the five tools in `gas-mcp-server/forge.cases.json` and reported successful execution in Forge and Inspector. Review replayed all 30 inputs against standalone MCPack: 16 successful snapshots matched, six business-error modes matched, and eight invalid inputs were rejected. That replay does not run Forge's named-case runner or verify its validation-pointer matching. Six business-error cases have empty field assertions; see the follow-up below. Foundation CI alone would not establish workshop completion.
 
 ## Later verification
 
@@ -59,7 +59,7 @@ Diego's four successful catalog snapshots and two invalid-input cases are correc
 
 Run `npm run test:mcp` after the setup below. The launcher checks the Node version, root development dependencies, the native Node dependency and Python imports before starting MCPack. It then uses the official MCP client to call the committed Node and Python bindings over stdio.
 
-The three integration tests cover catalog discovery/queries, Python inside/outside/boundary coverage, exact missing/foreign-address business errors, invalid-argument protocol errors, and a separate customer-b process that can access its own address but cannot access Ana's. Test actors are explicit per process; no `.env` or running Forge session is changed. These are fixed local identities, not JWT concurrency tests.
+The six integration tests cover catalog discovery/queries, Python inside/outside/boundary coverage, profile and fixed clock, all seven owned orders across pages, explicit limits (including Diego's two extra cases), historical line prices/events, exact missing/foreign business errors, and invalid-argument protocol errors. Separate customer-b/c/e processes verify foreign-address/order rejection and pending/disabled read policies. Test actors are explicit per process; no `.env` or running Forge session is changed. These are fixed local identities, not JWT concurrency tests.
 
 The checked-in manifest keeps Diego's Windows interpreter setting. Tests create a unique temporary manifest beside it, changing **only** Python worker executables to the current platform's native-source `.venv`. They use the actual modules, schemas and handler bindings; cleanup removes the temporary file. `MCP_TEST_PYTHON` can explicitly select another test interpreter (relative paths resolve from the repository root). This does not establish deployment-export portability.
 
@@ -131,3 +131,37 @@ In the two saved cases **address-b** and **address-unknown**, the mode is correc
 ```
 
 Save through Forge, rerun both, and commit `forge.cases.json`. Their IDs/schema hashes need no manual edit. The integration test already asserts these exact business values independently.
+
+## Workshop 3 review follow-up
+
+The `services/customer-service.mjs` move and its relative import are correct. Keep this layout for domain services. Both extra pagination cases are useful: `limit: 3` ends at `ORD-DEMO-0017`, while cursor `ORD-DEMO-0009` with `limit: 1` returns only `ORD-DEMO-0005` and uses that order as the next cursor.
+
+Six cases currently save **MCP tool error** with `fields: []`. They can pass for the wrong business error. In Forge, open each named case, keep its arguments/outcome, and edit **Expected fields (JSON)**. All six should assert `/structuredContent/code` and `/structuredContent/message` using these values:
+
+| Tool / saved cases | Code | Message |
+| --- | --- | --- |
+| `check_serviceability`: `address-b`, `address-unknown` | `ADDRESS_NOT_FOUND` | `No se encontró esa dirección entre tus direcciones guardadas.` |
+| `list_my_orders`: `list-my-orders-invalid-cursor-1`, `list-my-orders-invalid-cursor-2` | `INVALID_CURSOR` | `La página solicitada no está disponible para tus pedidos.` |
+| `get_order`: `get-order-foreign-order-1`, `get-order-foreign-order-2` | `ORDER_NOT_FOUND` | `No se encontró ese pedido entre tus pedidos.` |
+
+For each of the two cursor cases, paste:
+
+```json
+[
+  {"path":"/structuredContent/code","value":"INVALID_CURSOR"},
+  {"path":"/structuredContent/message","value":"La página solicitada no está disponible para tus pedidos."}
+]
+```
+
+For each of the two order cases, paste:
+
+```json
+[
+  {"path":"/structuredContent/code","value":"ORDER_NOT_FOUND"},
+  {"path":"/structuredContent/message","value":"No se encontró ese pedido entre tus pedidos."}
+]
+```
+
+The address JSON is in the preceding section. Save/rerun through Forge and commit its case file; do not manually rewrite IDs or schema hashes. The unchanged response for a foreign ID and an unknown ID avoids disclosing another customer's records.
+
+Full successful-result snapshots match the current seed, including the optional coverage addresses. They are valid baseline checks. Before adding writes or more addresses, prefer focused stable fields as described in Workshop 3 so intentional state changes do not break unrelated cases.

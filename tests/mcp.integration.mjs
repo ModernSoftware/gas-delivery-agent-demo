@@ -118,3 +118,127 @@ test('a separate customer-b worker sees its own address and rejects address-a', 
     assert.equal(foreign.structuredContent.code, 'ADDRESS_NOT_FOUND');
   });
 });
+
+test('profile and owned history preserve pagination boundaries and explicit limits', { timeout: 30000 }, async () => {
+  await withMcp('customer-a', async client => {
+    const call = (name, args = {}) => client.callTool({ name, arguments: args });
+    const profile = await call('get_my_profile');
+
+    assert.notEqual(profile.isError, true);
+    assert.equal(profile.structuredContent.customer.customerNumber, 'CLI-DEMO-0001');
+    assert.equal(profile.structuredContent.demoNow, '2026-11-17T12:00:00.000Z');
+    assert.ok(profile.structuredContent.addresses.every(address => address.id.startsWith('address-a')));
+
+    const first = (await call('list_my_orders')).structuredContent;
+    const second = (await call('list_my_orders', { cursor: first.nextCursor })).structuredContent;
+
+    assert.equal(first.count, 5);
+    assert.equal(first.nextCursor, 'ORD-DEMO-0009');
+    assert.equal(second.count, 2);
+    assert.equal(second.nextCursor, null);
+    assert.deepEqual([...first.orders, ...second.orders].map(order => order.id), [
+      'ORD-DEMO-0025', 'ORD-DEMO-0021', 'ORD-DEMO-0017', 'ORD-DEMO-0013',
+      'ORD-DEMO-0009', 'ORD-DEMO-0005', 'ORD-DEMO-0001'
+    ]);
+    assert.deepEqual((await call('list_my_orders', { cursor: 'ORD-DEMO-0001' })).structuredContent, {
+      orders: [], count: 0, nextCursor: null
+    });
+
+    // Diego's additional cases: an explicit first-page limit and a limit plus cursor.
+    const limited = (await call('list_my_orders', { limit: 3 })).structuredContent;
+    const continued = (await call('list_my_orders', { cursor: 'ORD-DEMO-0009', limit: 1 })).structuredContent;
+
+    assert.equal(limited.count, 3);
+    assert.equal(limited.nextCursor, 'ORD-DEMO-0017');
+    assert.equal(continued.count, 1);
+    assert.equal(continued.orders[0].id, 'ORD-DEMO-0005');
+    assert.equal(continued.nextCursor, 'ORD-DEMO-0005');
+    assert.equal((await call('list_my_orders', { limit: 20 })).structuredContent.count, 7);
+
+    for (const cursor of ['ORD-DEMO-0024', 'ORD-DEMO-9999']) {
+      const result = await call('list_my_orders', { cursor });
+
+      assert.equal(result.isError, true);
+      assert.deepEqual(result.structuredContent, {
+        code: 'INVALID_CURSOR',
+        message: 'La página solicitada no está disponible para tus pedidos.'
+      });
+    }
+
+    for (const [name, args] of [
+      ['get_my_profile', { customer_id: 'customer-b' }],
+      ['list_my_orders', { limit: 0 }],
+      ['list_my_orders', { limit: 21 }],
+      ['list_my_orders', { limit: 1.5 }],
+      ['list_my_orders', { cursor: '' }],
+      ['list_my_orders', { customer_id: 'customer-b' }]
+    ]) {
+      await assert.rejects(call(name, args), error => error.code === -32602 && error.data?.mcpackCode === 'INVALID_ARGUMENTS');
+    }
+  });
+});
+
+test('order details use stored history and do not expose another customer', { timeout: 30000 }, async () => {
+  await withMcp('customer-a', async client => {
+    const order = id => client.callTool({ name: 'get_order', arguments: { order_id: id } });
+    const active = (await order('ORD-DEMO-0025')).structuredContent.order;
+    const historical = (await order('ORD-DEMO-0001')).structuredContent.order;
+
+    assert.equal(active.status, 'out_for_delivery');
+    assert.equal(active.totalMinor, 110000);
+    assert.equal(active.trackingNumber, 'SEG-DEMO-0025');
+    assert.deepEqual(active.events.map(event => event.status), ['confirmed', 'assigned', 'out_for_delivery']);
+    assert.equal(historical.items[0].unitPriceMinor, 94000);
+    assert.equal(historical.items[0].quantity, 2);
+    assert.equal(historical.totalMinor, 203000);
+
+    for (const id of ['ORD-DEMO-0024', 'ORD-DEMO-9999']) {
+      const result = await order(id);
+
+      assert.equal(result.isError, true);
+      assert.deepEqual(result.structuredContent, {
+        code: 'ORDER_NOT_FOUND',
+        message: 'No se encontró ese pedido entre tus pedidos.'
+      });
+    }
+
+    await assert.rejects(
+      client.callTool({ name: 'get_order', arguments: {} }),
+      error => error.code === -32602 && error.data?.mcpackCode === 'INVALID_ARGUMENTS'
+    );
+  });
+});
+
+test('history respects customer-b ownership and pending/disabled read policies', { timeout: 30000 }, async () => {
+  await withMcp('customer-b', async client => {
+    const own = await client.callTool({ name: 'get_order', arguments: { order_id: 'ORD-DEMO-0024' } });
+    const foreign = await client.callTool({ name: 'get_order', arguments: { order_id: 'ORD-DEMO-0025' } });
+
+    assert.notEqual(own.isError, true);
+    assert.equal(own.structuredContent.order.id, 'ORD-DEMO-0024');
+    assert.equal(foreign.isError, true);
+    assert.equal(foreign.structuredContent.code, 'ORDER_NOT_FOUND');
+  });
+
+  for (const [customerId, status] of [['customer-c', 'pending_review'], ['customer-e', 'disabled']]) {
+    await withMcp(customerId, async client => {
+      const profile = await client.callTool({ name: 'get_my_profile', arguments: {} });
+      const history = await client.callTool({ name: 'list_my_orders', arguments: {} });
+
+      assert.equal(profile.structuredContent.customer.status, status);
+
+      if (status === 'pending_review') {
+        assert.notEqual(history.isError, true);
+        assert.deepEqual(history.structuredContent, { orders: [], count: 0, nextCursor: null });
+      } else {
+        assert.equal(history.isError, true);
+        assert.equal(history.structuredContent.code, 'CUSTOMER_DISABLED');
+
+        const detail = await client.callTool({ name: 'get_order', arguments: { order_id: 'ORD-DEMO-0004' } });
+
+        assert.equal(detail.isError, true);
+        assert.equal(detail.structuredContent.code, 'CUSTOMER_DISABLED');
+      }
+    });
+  }
+});

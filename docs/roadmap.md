@@ -1,8 +1,8 @@
 # Roadmap and backlog
 
-Updated 17 November 2026 to reflect the agreed local-first and hands-on Forge workflow. This supersedes the initial identity-first planning archive. Stages below are planning groups; GitHub Issues are the work tracker.
+Updated 18 November 2026 to reflect the agreed local-first and hands-on Forge workflow. This supersedes the initial identity-first planning archive. Stages below are planning groups; GitHub Issues are the work tracker.
 
-The foundation, Node catalog and Python coverage tools are implemented in PR #12. Diego authored both tools and 15 cases in Forge and verified calls through Inspector. Two business-error cases still need exact-value assertions added in Forge; see the testing guide. The integration suite covers both runtimes and customer isolation. Current customer and owned history is the next manual exercise. Identity propagation remains a required later milestone.
+The foundation and five Node/Python tools are implemented in PR #12. Diego authored the catalog, coverage, current profile and owned history bindings and 30 cases in Forge. Six business-error cases still need exact-value assertions added in Forge; see the testing guide. Six integration tests cover both runtimes, pagination, stored historical values and customer isolation/read policies. Workshop 4 prepares a resource and prompt for explicit consumption by the upcoming local Strands agent. Identity propagation remains a required later milestone.
 
 | Stage | Work | Issue |
 | --- | --- | --- |

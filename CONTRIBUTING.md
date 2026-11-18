@@ -10,6 +10,8 @@ This demo is built interactively. The authoring workflow is part of the product 
 
 Keep helpers and dependencies inside `gas-mcp-server/native/gas-delivery/` so the single native source can be exported later. A helper import reaching outside the source may work in a checkout but fail in an export. Forge's own `node_modules` is not the application's dependency store.
 
+Place domain service helpers under that source's `services/` directory, following `services/customer-service.mjs`. Worker modules remain small adapters around those services; use relative imports inside the source.
+
 The root package has development dependencies for the MCP integration check. Each native source owns its Node/Python runtime dependencies. Do not commit `.env`, virtual environments, installed packages, data volumes, Terraform state/plans, actual credentials or recordings containing secrets.
 
 Keep customer-facing text in Spanish. Code identifiers and engineering docs may be English. Prices use integer minor units plus currency. All fixtures must remain synthetic.
