@@ -65,6 +65,62 @@
         "additionalProperties": false
       },
       "description": "Comprueba si una dirección guardada del cliente actual está dentro de una zona de entrega de demostración. Devuelve cobertura y costo de envío en centésimos de UYU. No crea pedidos ni modifica la dirección."
+    },
+    {
+      "name": "get_my_profile",
+      "worker": "main",
+      "handler": "get_my_profile",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "description": "Obtiene el perfil y las direcciones guardadas del cliente actual y la fecha de referencia de la demostración. No cambia de cliente."
+    },
+    {
+      "name": "list_my_orders",
+      "worker": "main",
+      "handler": "list_my_orders",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "Cantidad máxima de pedidos; por defecto 5."
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "nextCursor devuelto por la página anterior; omitir en la primera página."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Lista los pedidos del cliente actual, del más reciente al más antiguo, con paginación. No crea ni modifica pedidos."
+    },
+    {
+      "name": "get_order",
+      "worker": "main",
+      "handler": "get_order",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "ID de un pedido, por ejemplo ORD-DEMO-0025."
+          }
+        },
+        "required": [
+          "order_id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Consulta un pedido del cliente actual, sus importes históricos y los eventos de entrega simulada."
     }
   ],
   "resources": [],

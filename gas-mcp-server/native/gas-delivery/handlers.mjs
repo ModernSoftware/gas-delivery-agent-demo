@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { createCustomerService } from './services/customer-service.mjs';
 
 const { Pool } = pg;
 
@@ -23,8 +24,25 @@ export function createWorker(context) {
   });
   pool.on('error', () => context.log('Se perdió una conexión inactiva con la base local.'));
 
+  const customerId = process.env.DEMO_CUSTOMER_ID;
+
+  if (!/^customer-[a-e]$/.test(customerId ?? ''))
+    throw new Error('Configura un cliente ficticio válido.');
+
+  const localActor = Object.freeze({ customerId });
+  const customerService = createCustomerService(pool);
+
   return {
     tools: {
+      async ["get_order"](args, call) {
+        return customerService.getOrder(localActor, args, call);
+      },
+      async ["list_my_orders"](args, call) {
+        return customerService.listMyOrders(localActor, args, call);
+      },
+      async ["get_my_profile"](args, call) {
+        return customerService.getMyProfile(localActor, call);
+      },
       async list_products(args, call) {
         call.signal.throwIfAborted();
         const { rows } = await pool.query(`
