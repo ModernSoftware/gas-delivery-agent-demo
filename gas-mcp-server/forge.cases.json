@@ -652,7 +652,16 @@
       },
       "expect": {
         "mode": "tool-error",
-        "fields": []
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "INVALID_CURSOR"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "La página solicitada no está disponible para tus pedidos."
+          }
+        ]
       },
       "id": "67913d8c-b1ec-4013-96d3-668f91c90e67",
       "schemaHash": "25d52114a987a40a0743351d386aea1e89296a450c9a0bb85aaac801905276cc"
@@ -667,7 +676,16 @@
       },
       "expect": {
         "mode": "tool-error",
-        "fields": []
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "INVALID_CURSOR"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "La página solicitada no está disponible para tus pedidos."
+          }
+        ]
       },
       "id": "af878f45-e013-48dc-8e3b-7cbc135f1314",
       "schemaHash": "25d52114a987a40a0743351d386aea1e89296a450c9a0bb85aaac801905276cc"
@@ -909,7 +927,16 @@
       },
       "expect": {
         "mode": "tool-error",
-        "fields": []
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "ORDER_NOT_FOUND"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "No se encontró ese pedido entre tus pedidos."
+          }
+        ]
       },
       "id": "e7a90096-4cb7-4964-b974-3abc76a43743",
       "schemaHash": "f6b0deb0397bda3d95e33147df5baa425cfcd813a6ab1a9ddd9ce9d0cbe6d602"
@@ -924,7 +951,16 @@
       },
       "expect": {
         "mode": "tool-error",
-        "fields": []
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "ORDER_NOT_FOUND"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "No se encontró ese pedido entre tus pedidos."
+          }
+        ]
       },
       "id": "9e02e641-1b67-46f1-95fc-f7c4dfa09b16",
       "schemaHash": "f6b0deb0397bda3d95e33147df5baa425cfcd813a6ab1a9ddd9ce9d0cbe6d602"

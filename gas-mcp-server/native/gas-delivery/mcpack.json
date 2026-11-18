@@ -21,6 +21,10 @@
         "DATABASE_URL",
         "DEMO_CUSTOMER_ID"
       ]
+    },
+    "guidance": {
+      "runtime": "node",
+      "module": "./guidance.mjs"
     }
   },
   "tools": [
@@ -123,6 +127,29 @@
       "description": "Consulta un pedido del cliente actual, sus importes históricos y los eventos de entrega simulada."
     }
   ],
-  "resources": [],
-  "prompts": []
+  "resources": [
+    {
+      "name": "demo_policy",
+      "uri": "mcpack://gas-delivery/demo_policy",
+      "worker": "guidance",
+      "handler": "demo_policy",
+      "mimeType": "text/plain",
+      "description": "Convenciones y límites de la demostración de Gas a Casa. No contiene datos actuales de clientes ni pedidos."
+    }
+  ],
+  "prompts": [
+    {
+      "name": "gas_delivery_assistant",
+      "worker": "guidance",
+      "handler": "gas_delivery_assistant",
+      "arguments": [
+        {
+          "name": "question",
+          "description": "Pregunta del usuario; no selecciona ni autentica al cliente.",
+          "required": true
+        }
+      ],
+      "description": "Prepara una consulta en español sobre catálogo, cobertura o pedidos propios de la demostración."
+    }
+  ]
 }
