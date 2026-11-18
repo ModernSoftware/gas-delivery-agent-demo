@@ -1,34 +1,12 @@
 import assert from 'node:assert/strict';
-import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { withMcp } from './support/mcp-session.mjs';
 import { localConfig } from '../scripts/lib/local-config.mjs';
 
 test('catalog discovery, database reads and input rejection through standalone MCP', { timeout: 30000 }, async () => {
   localConfig();
 
-  const cli = fileURLToPath(new URL('./cli.js', import.meta.resolve('@modern-software/mcpack')));
-  const manifest = fileURLToPath(new URL('../gas-mcp-server/native/gas-delivery/mcpack.json', import.meta.url));
-  const transport = new StdioClientTransport({
-    command: process.execPath,
-    args: [cli, 'serve', manifest],
-    env: {
-      ...process.env,
-      APP_ENV: 'local',
-      DATABASE_URL: process.env.DATABASE_URL,
-      DEMO_CUSTOMER_ID: process.env.DEMO_CUSTOMER_ID
-    },
-    stderr: 'pipe'
-  });
-  const client = new Client({ name: 'gas-demo-protocol-check', version: '0.1.0' });
-
-  // Diagnostics remain private; never echo a connection string in test failures.
-  transport.stderr?.resume();
-
-  try {
-    await client.connect(transport);
-
+  await withMcp('customer-a', async client => {
     const catalog = (await client.listTools()).tools.find(tool => tool.name === 'list_products');
 
     assert.ok(catalog, 'list_products must be discoverable');
@@ -67,8 +45,76 @@ test('catalog discovery, database reads and input rejection through standalone M
 
     assert.notEqual(afterInvalid.isError, true);
     assert.equal(afterInvalid.structuredContent.count, 5);
-  } finally {
-    await client.close();
-    await transport.close();
-  }
+  });
+});
+
+test('Python coverage, business errors and direct-client validation', { timeout: 30000 }, async () => {
+  await withMcp('customer-a', async client => {
+    const tools = (await client.listTools()).tools;
+
+    assert.ok(tools.some(tool => tool.name === 'list_products'));
+    assert.ok(tools.some(tool => tool.name === 'check_serviceability'));
+
+    const coverage = addressId => client.callTool({
+      name: 'check_serviceability',
+      arguments: { address_id: addressId }
+    });
+
+    for (const [addressId, zoneId, fee] of [
+      ['address-a', 'zone-a', 15000],
+      ['address-a-zone-b', 'zone-b', 20000],
+      ['address-a-boundary', 'zone-a', 15000]
+    ]) {
+      const result = await coverage(addressId);
+
+      assert.notEqual(result.isError, true, 'Prepare the coverage fixtures with npm run db:coverage-fixtures');
+      assert.equal(result.structuredContent.addressId, addressId);
+      assert.equal(result.structuredContent.serviceable, true);
+      assert.equal(result.structuredContent.zone.id, zoneId);
+      assert.equal(result.structuredContent.deliveryFeeMinor, fee);
+      assert.equal(result.structuredContent.currency, 'UYU');
+      assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent);
+    }
+
+    const outside = await coverage('address-a-outside');
+
+    assert.notEqual(outside.isError, true);
+    assert.equal(outside.structuredContent.serviceable, false);
+    assert.equal(outside.structuredContent.zone, null);
+    assert.equal(outside.structuredContent.deliveryFeeMinor, null);
+    assert.equal(outside.structuredContent.reason, 'OUTSIDE_SERVICE_AREA');
+
+    const foreign = await coverage('address-b');
+    const unknown = await coverage('address-unknown');
+
+    assert.equal(foreign.isError, true);
+    assert.equal(unknown.isError, true);
+    assert.deepEqual(foreign.structuredContent, {
+      code: 'ADDRESS_NOT_FOUND',
+      message: 'No se encontró esa dirección entre tus direcciones guardadas.'
+    });
+    assert.deepEqual(unknown.structuredContent, foreign.structuredContent);
+
+    for (const args of [{}, { address_id: '' }, { address_id: 'address-a', customer_id: 'customer-b' }]) {
+      await assert.rejects(
+        client.callTool({ name: 'check_serviceability', arguments: args }),
+        error => error.code === -32602 && error.data?.mcpackCode === 'INVALID_ARGUMENTS'
+      );
+    }
+
+    assert.equal((await coverage('address-a')).structuredContent.serviceable, true);
+  });
+});
+
+test('a separate customer-b worker sees its own address and rejects address-a', { timeout: 30000 }, async () => {
+  await withMcp('customer-b', async client => {
+    const own = await client.callTool({ name: 'check_serviceability', arguments: { address_id: 'address-b' } });
+    const foreign = await client.callTool({ name: 'check_serviceability', arguments: { address_id: 'address-a' } });
+
+    assert.notEqual(own.isError, true);
+    assert.equal(own.structuredContent.zone.id, 'zone-b');
+    assert.equal(own.structuredContent.deliveryFeeMinor, 20000);
+    assert.equal(foreign.isError, true);
+    assert.equal(foreign.structuredContent.code, 'ADDRESS_NOT_FOUND');
+  });
 });

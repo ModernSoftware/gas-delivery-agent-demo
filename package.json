@@ -18,7 +18,7 @@
     "db:test": "node --env-file-if-exists=.env scripts/db.mjs test",
     "db:inspect": "node --env-file-if-exists=.env scripts/db.mjs inspect",
     "db:reset": "node --env-file-if-exists=.env scripts/db.mjs reset",
-    "test:mcp": "node --env-file-if-exists=.env --test tests/mcp.integration.mjs",
+    "test:mcp": "node --env-file-if-exists=.env scripts/test-mcp.mjs",
     "db:coverage-fixtures": "node --env-file-if-exists=.env scripts/db.mjs coverage-fixtures"
   },
   "devDependencies": {

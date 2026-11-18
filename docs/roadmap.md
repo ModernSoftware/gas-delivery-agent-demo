@@ -2,7 +2,7 @@
 
 Updated 17 November 2026 to reflect the agreed local-first and hands-on Forge workflow. This supersedes the initial identity-first planning archive. Stages below are planning groups; GitHub Issues are the work tracker.
 
-The foundation and first Node tool are implemented in PR #12. Diego authored the tool and six cases in Forge and verified it through Inspector. Python coverage is the next manual exercise; its workshop and optional address fixtures are prepared. Identity propagation remains a required later milestone.
+The foundation, Node catalog and Python coverage tools are implemented in PR #12. Diego authored both tools and 15 cases in Forge and verified calls through Inspector. Two business-error cases still need exact-value assertions added in Forge; see the testing guide. The integration suite covers both runtimes and customer isolation. Current customer and owned history is the next manual exercise. Identity propagation remains a required later milestone.
 
 | Stage | Work | Issue |
 | --- | --- | --- |

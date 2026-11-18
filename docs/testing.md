@@ -55,8 +55,79 @@ By contrast, **Successful tool result** and **MCP tool error** assertions addres
 
 Diego's four successful catalog snapshots and two invalid-input cases are correct for the baseline seed. The snapshots include inventory, so later order writes can legitimately make them fail. Before the order workshop, edit those cases in Forge to assert stable fields (count, currency, SKU and price) rather than all stock values. Preserve case IDs and schema hashes through the UI.
 
-## Standalone Node MCP check
+## Standalone mixed-language MCP check
 
-After installing root and native dependencies and starting/seeding PostgreSQL, run `npm run test:mcp`. This uses the official MCP client against the committed native manifest through MCPack over stdio. It checks discovery, four category queries, invalid enum/extra-property rejection as MCPack protocol errors (`-32602`, `INVALID_ARGUMENTS`), and another valid call after rejection.
+Run `npm run test:mcp` after the setup below. The launcher checks the Node version, root development dependencies, the native Node dependency and Python imports before starting MCPack. It then uses the official MCP client to call the committed Node and Python bindings over stdio.
 
-This is a separate protocol test, not a headless runner for `forge.cases.json`. It does not prove the Forge HTTP transport, UI case runner, agent reasoning, or future JWT behavior. Inspector testing supplies the current Forge HTTP evidence; the CLI agent comes later.
+The three integration tests cover catalog discovery/queries, Python inside/outside/boundary coverage, exact missing/foreign-address business errors, invalid-argument protocol errors, and a separate customer-b process that can access its own address but cannot access Ana's. Test actors are explicit per process; no `.env` or running Forge session is changed. These are fixed local identities, not JWT concurrency tests.
+
+The checked-in manifest keeps Diego's Windows interpreter setting. Tests create a unique temporary manifest beside it, changing **only** Python worker executables to the current platform's native-source `.venv`. They use the actual modules, schemas and handler bindings; cleanup removes the temporary file. `MCP_TEST_PYTHON` can explicitly select another test interpreter (relative paths resolve from the repository root). This does not establish deployment-export portability.
+
+CI installs the native Python environment, adds the optional coverage addresses **before** the MCP calls, and runs the tests on Linux. The local Windows commands below match the same source layout. This is separate from Forge's named-case runner and HTTP transport; Inspector supplies that manual evidence. No model calls occur.
+
+## Setup and troubleshooting
+
+Use **Node 22.16 or newer**. The submitted log showed 22.15.0; that is below the declared minimum, although it is not the cause of `ERR_MODULE_NOT_FOUND`. Check `node --version` in the terminal you actually use after upgrading.
+
+From the **repository root**, after pulling changes:
+
+```sh
+npm ci --include=dev
+npm ci --prefix gas-mcp-server/native/gas-delivery
+npm run db:up
+npm run db:migrate
+npm run db:seed
+npm run db:coverage-fixtures
+```
+
+The two npm installs have different roles: root development packages contain the MCP test client/runtime; the native source's package contains `pg`. Installing dependencies in the native source or in Forge does not install the root test client. `--include=dev` also handles environments configured to omit development dependencies.
+
+If Workshop 2 already works in Forge, reuse that native `.venv`. Otherwise, from the native source directory, create it with `uv venv --python 3.12 .venv`, then install the committed requirements into it. Git Bash on Windows:
+
+```sh
+uv pip install --python .venv/Scripts/python.exe -r requirements.txt
+./.venv/Scripts/python.exe -m py_compile coverage.py
+```
+
+PowerShell: `& .\.venv\Scripts\python.exe -m py_compile coverage.py`. macOS/Linux:
+
+```sh
+uv pip install --python .venv/bin/python -r requirements.txt
+./.venv/bin/python -m py_compile coverage.py
+```
+
+`uv -m py_compile ...` is not a Python invocation; `uv` requires a subcommand. Calling the environment's interpreter directly avoids ambiguity. `python -m py_compile coverage.py` is valid too, but may use a different interpreter. Compilation checks syntax; it does not import psycopg/Shapely or test database behavior.
+
+Return to the **repository root** and run:
+
+```sh
+npm run check
+npm test
+npm run db:verify
+npm run test:mcp
+```
+
+`ERR_MODULE_NOT_FOUND` for `@modelcontextprotocol/sdk` occurs before any tool call: repeat root `npm ci --include=dev`. A missing interpreter/import error requires installing the Python environment. Missing coverage-address errors require `db:coverage-fixtures`; do not reset the database to fix dependencies. After an intentional reset, reapply those optional fixtures.
+
+## Reading Inspector error panels
+
+The red **Tool Error** heading is a presentation label, not a substitute for checking the actual response.
+
+| Request while customer-a is configured | Expected behavior | Forge named-case expectation |
+| --- | --- | --- |
+| `address-b` or `address-unknown` | The Python handler returns `isError: true`, structured code `ADDRESS_NOT_FOUND` and the same Spanish message | MCP tool error; assert `/structuredContent/code` |
+| Extra `customer_id` property | Input-schema rejection before the Python handler; wording may differ by client/server transport | Input rejected before dispatch; validation path `/customer_id` |
+| `address-a-outside` | Normal result with `serviceable: false`; this is a valid coverage answer | Successful tool result; assert coverage/reason |
+
+Inspector does not run Forge's saved expectations. Forge's invalid-input case validates locally; direct MCPack calls currently reject these inputs with protocol error `-32602` and `mcpackCode: INVALID_ARGUMENTS`. Do not expect the same wording or a business `code` field for every transport's schema rejection.
+
+In the two saved cases **address-b** and **address-unknown**, the mode is correct but `fields` is currently empty. That only checks that some MCP tool error occurred. In Forge, edit each case and set **Expected fields (JSON)** to:
+
+```json
+[
+  {"path":"/structuredContent/code","value":"ADDRESS_NOT_FOUND"},
+  {"path":"/structuredContent/message","value":"No se encontró esa dirección entre tus direcciones guardadas."}
+]
+```
+
+Save through Forge, rerun both, and commit `forge.cases.json`. Their IDs/schema hashes need no manual edit. The integration test already asserts these exact business values independently.

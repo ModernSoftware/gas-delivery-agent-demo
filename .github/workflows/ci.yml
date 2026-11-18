@@ -15,8 +15,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci
+      - run: npm ci --include=dev
       - run: npm ci --prefix gas-mcp-server/native/gas-delivery
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install native Python dependencies
+        working-directory: gas-mcp-server/native/gas-delivery
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+          .venv/bin/python -m py_compile coverage.py
       - run: npm run check
       - run: npm test
       - run: cp .env.example .env
@@ -26,12 +35,12 @@ jobs:
       - run: npm run db:seed
       - run: npm run db:verify
       - run: npm run db:test
-      - run: npm run test:mcp
       - name: Prepare and reapply optional coverage fixtures
         run: |
           npm run db:coverage-fixtures
           npm run db:coverage-fixtures
           npm run db:verify
+      - run: npm run test:mcp
       - name: Reapply without overwriting user work
         run: |
           docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U demo -d gas_delivery_demo -c "UPDATE gas_demo.inventory SET available=11 WHERE sku='EX-ACERO-13';"

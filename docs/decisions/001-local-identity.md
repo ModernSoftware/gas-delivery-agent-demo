@@ -6,7 +6,7 @@ Status: accepted for this experiment, 17 November 2026.
 
 Start entirely locally. `APP_ENV=local` and `DEMO_CUSTOMER_ID=customer-a` select Ana Demo. Keep application services designed to receive an actor separately from their business arguments. The model is not asked for a customer number to establish ownership.
 
-The initial catalog tool needs no customer-specific data. Subsequent owned-history/address tools will resolve the fixture customer from explicit worker configuration and scope database queries. The current `db:inspect` command already demonstrates the configured customer's history, but is not an MCP tool.
+The initial catalog tool needs no customer-specific data. The Python address-coverage tool resolves the fixture customer from explicit worker configuration and scopes its database query. Workshop 3 extends this pattern to profile/history, passing an actor separately into the supplied service. The current `db:inspect` command already demonstrates the configured customer's history, but is not an MCP tool.
 
 For Forge, set variables in the process that launches the workbench and explicitly forward the required names in each worker's `inheritEnv`. MCPack does not load `.env` automatically. A fixture configuration is a developer convenience, not login or multi-user authentication.
 

@@ -224,10 +224,16 @@ Reconnect Inspector and invoke both Node `list_products` and Python `check_servi
 
 ## 5. Verify and commit your Forge work
 
-From the repository root, `npm run check`, `npm test` and `npm run db:verify` should remain green. Run the Python interpreter's `-m py_compile coverage.py` from the native source for a syntax check. The existing `test:mcp` checks the Node tool; it starts every declared worker, so after adding Python it needs the correct platform interpreter and installed Python dependencies too. We will extend CI with Python calls when reviewing your actual generated binding.
+The committed Python module and all nine named cases have now been reviewed. Add the exact error-code/message assertions to the two tool-error cases using the [Inspector and case guide](../testing.md#reading-inspector-error-panels).
+
+For repeatable command-line verification, use the [setup and troubleshooting steps](../testing.md#setup-and-troubleshooting). Run `npm ci --include=dev` at the repository root as well as installing native dependencies. Use the native virtual environment's interpreter for syntax checking: `./.venv/Scripts/python.exe -m py_compile coverage.py` from the source directory on Git Bash/Windows (`./.venv/bin/python` on Linux/macOS). `uv -m` is not valid.
+
+The updated `npm run test:mcp` covers both Node and Python. Its temporary test manifest selects the platform interpreter without modifying your Forge manifest. CI now installs Python dependencies and seeds optional coverage addresses before testing.
 
 Commit the updated `gas-mcp-server/native/gas-delivery/mcpack.json`, new Python module, `requirements.txt`, and cases saved in `gas-mcp-server/forge.cases.json`. Re-review the Node cases; their stock snapshots remain valid while no orders are written. Do not commit the virtual environment or credentials.
 
 Done means all nine new cases pass, both runtimes work through Inspector, and the foreign-address result exposes no other-customer data. Then we add current-customer and order-history capabilities before the Strands walkthrough.
 
 References: [MCPack Python contract](https://github.com/ModernSoftware/mcpack/blob/main/docs/python.md), [Forge native authoring](https://github.com/ModernSoftware/modern-mcp-forge/blob/v0.10.0/docs/native-authoring.md), [Shapely covers](https://shapely.readthedocs.io/en/stable/reference/shapely.covers.html), [Psycopg connection contexts](https://www.psycopg.org/psycopg3/docs/basic/usage.html).
+
+Continue with [Workshop 3 — current customer and owned order history](03-customer-history.md).
