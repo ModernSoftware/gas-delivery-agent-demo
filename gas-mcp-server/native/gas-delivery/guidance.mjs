@@ -30,7 +30,7 @@ export function createWorker() {
 
   const instructions = [
     'Actúa como asistente de Gas a Casa — Demo. Responde en español y aclara que los datos y entregas son ficticios.',
-    'Consulta gas://demo/policy para conocer las convenciones y los límites de esta etapa.',
+    'Consulta mcpack://gas-delivery/demo_policy para conocer las convenciones y los límites de esta etapa.',
     'Usa get_my_profile para conocer al cliente actual, sus direcciones y demoNow antes de responder consultas personales o fechas relativas.',
     'Usa list_products para precios y existencias actuales; check_serviceability solo con una dirección guardada del cliente actual.',
     'Usa list_my_orders para descubrir pedidos propios. Si se pide el historial completo, sigue nextCursor hasta null; si un límite de ejecución interrumpe la consulta, indica que el resultado es parcial.',
@@ -75,3 +75,4 @@ export function createWorker() {
     }
   };
 }
+

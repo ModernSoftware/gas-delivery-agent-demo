@@ -2,7 +2,7 @@
 
 Updated 18 November 2026 to reflect the agreed local-first and hands-on Forge workflow. This supersedes the initial identity-first planning archive. Stages below are planning groups; GitHub Issues are the work tracker.
 
-The foundation and five Node/Python tools are implemented in PR #12. Diego authored the catalog, coverage, current profile and owned history bindings and 30 cases in Forge. Six business-error cases still need exact-value assertions added in Forge; see the testing guide. Six integration tests cover both runtimes, pagination, stored historical values and customer isolation/read policies. Workshop 4 prepares a resource and prompt for explicit consumption by the upcoming local Strands agent. Identity propagation remains a required later milestone.
+The foundation, five Node/Python tools, policy resource and Spanish prompt are implemented in PR #12. Diego authored their bindings through Forge; all 30 named tool cases now have the expected assertions. Seven MCP integration tests cover both runtimes, history, identity scope and resource/prompt contracts. The local Strands CLI explicitly consumes all three capability types and has twelve model-free checks over real MCP HTTP. Workshop 5 is the live-model/Forge rehearsal before the minimal website and order writes. Identity propagation remains a required later milestone.
 
 | Stage | Work | Issue |
 | --- | --- | --- |

@@ -26,6 +26,10 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install -r requirements.txt
           .venv/bin/python -m py_compile coverage.py
+      - name: Install locked local agent dependencies
+        run: |
+          python -m pip install uv==0.13.9
+          uv sync --project agent --locked
       - run: npm run check
       - run: npm test
       - run: cp .env.example .env
@@ -41,6 +45,8 @@ jobs:
           npm run db:coverage-fixtures
           npm run db:verify
       - run: npm run test:mcp
+      - name: Check Strands and real MCP HTTP without paid inference
+        run: npm run test:agent
       - name: Reapply without overwriting user work
         run: |
           docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U demo -d gas_delivery_demo -c "UPDATE gas_demo.inventory SET available=11 WHERE sku='EX-ACERO-13';"

@@ -361,7 +361,16 @@
       },
       "expect": {
         "mode": "tool-error",
-        "fields": []
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "ADDRESS_NOT_FOUND"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "No se encontró esa dirección entre tus direcciones guardadas."
+          }
+        ]
       },
       "id": "7e6125ce-5eda-406a-a3b2-22f921bbe0bb",
       "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
@@ -376,7 +385,16 @@
       },
       "expect": {
         "mode": "tool-error",
-        "fields": []
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "ADDRESS_NOT_FOUND"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "No se encontró esa dirección entre tus direcciones guardadas."
+          }
+        ]
       },
       "id": "772e702c-08a0-44cf-a5b5-a6a8f139559c",
       "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"

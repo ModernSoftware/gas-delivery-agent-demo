@@ -3,6 +3,58 @@ import test from 'node:test';
 import { withMcp } from './support/mcp-session.mjs';
 import { localConfig } from '../scripts/lib/local-config.mjs';
 
+test('guidance discovery, resource URI and rendered prompt agree', { timeout: 30000 }, async () => {
+  await withMcp('customer-a', async client => {
+    const uri = 'mcpack://gas-delivery/demo_policy';
+    const declaration = (await client.listResources()).resources.find(resource => resource.name === 'demo_policy');
+
+    assert.equal(declaration?.uri, uri);
+    assert.equal(declaration.mimeType, 'application/json');
+
+    const result = await client.readResource({ uri });
+    const policy = JSON.parse(result.contents[0].text);
+
+    assert.equal(result.contents.length, 1);
+    assert.equal(result.contents[0].uri, uri);
+    assert.equal(result.contents[0].mimeType, declaration.mimeType);
+    assert.equal(policy.synthetic, true);
+    assert.equal(policy.money.minorUnitsPerMajor, 100);
+    assert.equal(policy.scenarioClockTool, 'get_my_profile');
+
+    for (const capability of ['orderPlacement', 'cancellation', 'payments', 'liveGps'])
+      assert.equal(policy.capabilities[capability], false);
+
+    const prompt = (await client.listPrompts()).prompts.find(item => item.name === 'gas_delivery_assistant');
+
+    assert.equal(prompt?.arguments?.find(argument => argument.name === 'question')?.required, true);
+
+    for (const question of ['¿Cómo va mi pedido ORD-DEMO-0025?', 'Muéstrame todos mis pedidos anteriores.']) {
+      const rendered = await client.getPrompt({ name: 'gas_delivery_assistant', arguments: { question } });
+
+      assert.equal(rendered.messages.length, 1);
+      assert.equal(rendered.messages[0].role, 'user');
+      assert.equal(rendered.messages[0].content.type, 'text');
+      assert.ok(rendered.messages[0].content.text.includes(uri));
+      assert.ok(rendered.messages[0].content.text.endsWith(question));
+      assert.ok(!rendered.messages[0].content.text.includes('gas://demo/policy'));
+    }
+
+    for (const args of [{}, { question: 'Hola', customer_id: 'customer-b' }]) {
+      await assert.rejects(
+        client.getPrompt({ name: 'gas_delivery_assistant', arguments: args }),
+        error => error.code === -32602 && error.data?.mcpackCode === 'INVALID_ARGUMENTS'
+      );
+    }
+
+    // The SDK rejects the malformed protocol shape before MCPack handles it.
+    await assert.rejects(
+      client.getPrompt({ name: 'gas_delivery_assistant', arguments: { question: 42 } }),
+      error => [-32602, -32603].includes(error.code)
+    );
+    await assert.rejects(client.readResource({ uri: 'gas://demo/policy' }));
+  });
+});
+
 test('catalog discovery, database reads and input rejection through standalone MCP', { timeout: 30000 }, async () => {
   localConfig();
 

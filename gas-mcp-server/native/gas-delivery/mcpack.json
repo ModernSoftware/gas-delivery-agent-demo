@@ -133,7 +133,7 @@
       "uri": "mcpack://gas-delivery/demo_policy",
       "worker": "guidance",
       "handler": "demo_policy",
-      "mimeType": "text/plain",
+      "mimeType": "application/json",
       "description": "Convenciones y límites de la demostración de Gas a Casa. No contiene datos actuales de clientes ni pedidos."
     }
   ],

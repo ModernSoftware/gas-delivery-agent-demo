@@ -312,7 +312,7 @@ Do not put these alternate-identity expectations into the customer-a batch: Forg
 
 ## 5. Verify and commit
 
-Run `npm run check`, `npm test`, `npm run db:verify` and `npm run test:mcp` from the repository root. The six integration tests now call all five tools, including pagination, historical prices, exact foreign/missing errors and the separate customer-b/c/e policies above. They run the committed worker bindings through standalone MCPack. These checks do not replace running the cases/Inspector calls in Forge. See the [review follow-up](../testing.md#workshop-3-review-follow-up) for six saved business-error cases that still need exact field assertions.
+Run `npm run check`, `npm test`, `npm run db:verify` and `npm run test:mcp` from the repository root. The seven integration tests now call all five tools, including pagination, historical prices, exact foreign/missing errors and the separate customer-b/c/e policies above. They run the committed worker bindings through standalone MCPack. These checks do not replace running the cases/Inspector calls in Forge. See the [review follow-up](../testing.md#workshop-3-review-follow-up) for the exact field assertions now saved in all six business-error cases.
 
 For an independent database comparison:
 

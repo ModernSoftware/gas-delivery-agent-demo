@@ -2,7 +2,7 @@
 
 A Spanish-language, local-first lab demonstrating **Modern MCP Forge → MCPack → Strands Agents → Terraform/AWS**. Working fictional provider: **Gas a Casa — Demo**.
 
-**Current stage: five native Node/Python tools implemented.** The database, deterministic fixtures, catalog, coverage, current profile and owned order history are implemented, with 30 Forge cases. Six saved business-error cases still need exact field assertions; the standalone MCP suite already checks their business codes. The next hands-on exercise adds a resource and prompt for the local Strands walkthrough. The agent, website, JWT propagation, Cognito and AWS deployment are upcoming work. All customers, addresses, products, prices, orders and payments are fictional. No gas is sold or delivered.
+**Current stage: local Strands CLI and all three MCP capability types.** Five Node/Python tools, a policy resource and a Spanish prompt are implemented, with 30 Forge tool cases and exact business-error assertions. The CLI supports model-free connection checks and explicit Ollama/Anthropic/Bedrock selection. Automated tests exercise real MCP/Strands calls without paid inference; a live-model rehearsal is the next manual step. The website, JWT propagation, Cognito and AWS deployment are upcoming work. All customers, addresses, products, prices, orders and payments are fictional. No gas is sold or delivered.
 
 Diego creates the Forge project, declares each tool and wires/tests its handler. Supporting code and infrastructure arrive incrementally through pull requests. His Forge-generated project, native manifest, Node/Python workers and named cases are committed under `gas-mcp-server/`.
 
@@ -50,7 +50,19 @@ Expected verification: **5 customers, 25 orders, 25 order items**. The default c
 
 The fixed scenario clock is **2026-11-17 12:00 UTC**, displayed as **09:00 in Montevideo**. History is stable across runs; it does not become “today” every time you seed. Use the clock in `gas_demo.demo_metadata` when demonstrating relative-time questions.
 
-Open `gas-mcp-server/` in Forge. Complete the [Workshop 3 assertion follow-up](docs/testing.md#workshop-3-review-follow-up), then continue with [Workshop 4 — MCP guidance for the agent](docs/workshops/04-agent-guidance.md). [Workshop 1](docs/workshops/01-list-products.md), [Workshop 2](docs/workshops/02-check-serviceability.md) and [Workshop 3](docs/workshops/03-customer-history.md) record the five tool exercises.
+Open `gas-mcp-server/` in Forge. Continue with [Workshop 5 — local Strands agent](docs/workshops/05-strands-agent.md). [Workshop 4](docs/workshops/04-agent-guidance.md) records resource/prompt authoring; the assertion follow-up is complete. [Workshop 1](docs/workshops/01-list-products.md), [Workshop 2](docs/workshops/02-check-serviceability.md) and [Workshop 3](docs/workshops/03-customer-history.md) record the five tool exercises.
+
+## First agent connection
+
+With the project open in Forge, from the repository root:
+
+```sh
+uv sync --project agent --locked
+uv run --project agent --frozen python agent/main.py --check
+npm run test:agent
+```
+
+The CLI defaults to Forge at `http://127.0.0.1:5173/mcp`. It reads `mcpack://gas-delivery/demo_policy`, retrieves `gas_delivery_assistant(question)` and checks the server-selected customer. See [Workshop 5](docs/workshops/05-strands-agent.md) for explicit provider/model selection, Spanish scenarios and execution limits. Use Python 3.12 and uv 0.13.9+; the agent environment is separate from the native Python worker.
 
 ## Daily commands
 
@@ -79,11 +91,12 @@ PostgreSQL is published only at `127.0.0.1:54329`. If that port is occupied, upd
 | `scripts/lib/scenario.mjs` | Deterministic 25-order history and validation |
 | `scripts/db.mjs` | Cross-platform Docker/psql orchestration |
 | `tests/` and `db/verify.sql` | Fixture, configuration and real database checks |
-| `docs/workshops/` | Manual Forge exercises and supplied code to wire |
+| `docs/workshops/` | Manual Forge exercises, supplied code and agent walkthrough |
+| `agent/` | Spanish Strands CLI, isolated Python environment and pinned dependency lock |
 | `gas-mcp-server/native/gas-delivery/` | Forge-generated native source; Node catalog/customer history and Python coverage |
 | `gas-mcp-server/native/gas-delivery/services/` | Shared domain service helpers inside the exportable source |
 | `gas-mcp-server/forge.project.json`, `gas-mcp-server/forge.cases.json` | Committed Forge project and named cases |
 
 See [roadmap and issues](docs/roadmap.md), [architecture](docs/architecture.md), [fixture reference](docs/data.md), [identity decision](docs/decisions/001-local-identity.md), [verification](docs/testing.md), and [working together](CONTRIBUTING.md).
 
-No AWS resources are needed for this stage. A later local agent may use paid Bedrock inference; the current setup makes no model calls. Apache-2.0 license.
+No AWS resources are provisioned. `--check` and the automated tests make no model calls. Live Anthropic/Bedrock conversations incur provider inference charges even though the agent runs locally. Apache-2.0 license.

@@ -9,7 +9,7 @@ First complete the [six business-error assertions](../testing.md#workshop-3-revi
 | Capability | Example | Responsibility |
 | --- | --- | --- |
 | Tool | `get_order` | Query current application data for the configured customer |
-| Resource | `gas://demo/policy` | Publish stable demo conventions and supported operations |
+| Resource | `mcpack://gas-delivery/demo_policy` | Publish stable demo conventions and supported operations |
 | Prompt | `gas_delivery_assistant` | Render a Spanish instruction template and a supplied question |
 
 The policy contains no customer, current stock, current price, current order status or duplicate scenario clock. Those values come from tools. A prompt is content returned by MCP; retrieving it does not execute tools, invoke a model or configure model settings. Server-side ownership checks remain necessary regardless of what the prompt says.
@@ -21,7 +21,7 @@ Choose **Add resource**, select the existing `gas-delivery` source, and choose *
 | Field | Value |
 | --- | --- |
 | Resource name / handler | `demo_policy` |
-| URI | `gas://demo/policy` |
+| URI | `mcpack://gas-delivery/demo_policy` |
 | MIME type | `application/json` |
 | Description | `Convenciones y límites de la demostración de Gas a Casa. No contiene datos actuales de clientes ni pedidos.` |
 | Worker | `guidance` |
@@ -85,7 +85,7 @@ export function createWorker() {
 
   const instructions = [
     'Actúa como asistente de Gas a Casa — Demo. Responde en español y aclara que los datos y entregas son ficticios.',
-    'Consulta gas://demo/policy para conocer las convenciones y los límites de esta etapa.',
+    'Consulta mcpack://gas-delivery/demo_policy para conocer las convenciones y los límites de esta etapa.',
     'Usa get_my_profile para conocer al cliente actual, sus direcciones y demoNow antes de responder consultas personales o fechas relativas.',
     'Usa list_products para precios y existencias actuales; check_serviceability solo con una dirección guardada del cliente actual.',
     'Usa list_my_orders para descubrir pedidos propios. Si se pide el historial completo, sigue nextCursor hasta null; si un límite de ejecución interrumpe la consulta, indica que el resultado es parcial.',
@@ -140,7 +140,7 @@ Save/reload and reconnect Inspector. Discovery should show **five tools, one res
 
 | Operation | Input | Expected observation |
 | --- | --- | --- |
-| Read resource | `gas://demo/policy` | One text content entry with that URI and MIME `application/json`; parsed JSON has `synthetic: true`, `money.minorUnitsPerMajor: 100`, `capabilities.orderPlacement: false` |
+| Read resource | `mcpack://gas-delivery/demo_policy` | One text content entry with that URI and MIME `application/json`; parsed JSON has `synthetic: true`, `money.minorUnitsPerMajor: 100`, `capabilities.orderPlacement: false` |
 | Retrieve prompt | `{"question":"¿Cómo va mi pedido ORD-DEMO-0025?"}` | One user text message ending with that exact question; mentions `get_order` and the policy URI |
 | Retrieve prompt | `{"question":"Muéstrame todos mis pedidos anteriores."}` | Same template with the new question, including the pagination instruction; no orders queried yet |
 | Retrieve prompt | `{}` | Missing required argument rejected before handler execution |
@@ -163,12 +163,12 @@ npm run db:verify
 npm run test:mcp
 ```
 
-The six MCP integration tests still cover the five tools and start every declared worker. They catch a broken new worker's startup but do not yet assert your new resource/prompt bindings. Run the manual checks above; after review, their actual declarations will be added to automated coverage.
+The seven MCP integration tests cover the five tools and the reviewed resource/prompt declarations, including URI/MIME consistency, rendered question content and argument rejection. Run the manual checks above in Forge as well.
 
 Commit the new `guidance.mjs`, the Forge-edited `mcpack.json`, the strengthened six tool cases, and any project metadata Forge changes. No migrations or new dependencies are required. Keep the native Python interpreter configured for your machine.
 
 ## What follows
 
-The next implementation will add a local Strands CLI with explicit provider/model selection. It will connect to Forge's loopback HTTP endpoint, discover the five allowed tools, **read this resource**, **retrieve this prompt** with the user's question, and provide the returned content to the agent. Registering MCP tools alone does not consume resources or prompts. A model-free connection check will precede the first real inference call.
+The local Strands CLI is now available in [Workshop 5](05-strands-agent.md), with explicit provider/model selection. It connects to Forge's loopback HTTP endpoint, discovers the five allowed tools, **reads this resource**, **retrieves this prompt** with the user's question, and provides the returned content to the agent. Registering MCP tools alone does not consume resources or prompts. Start with its model-free connection check before making the first real inference call.
 
 The first conversations will answer catalog, coverage and historical-order questions in Spanish, with bounded execution and safe traces. A local process can still incur inference costs with a hosted model; local Ollama and hosted providers will be selectable. The small website and quote/order writes come after the read-only walkthrough works. JWT identity propagation remains mandatory before public access.
