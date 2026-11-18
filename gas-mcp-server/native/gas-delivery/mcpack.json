@@ -6,7 +6,21 @@
     "main": {
       "runtime": "node",
       "module": "./handlers.mjs",
-      "inheritEnv": ["APP_ENV", "DATABASE_URL", "DEMO_CUSTOMER_ID"]
+      "inheritEnv": [
+        "APP_ENV",
+        "DATABASE_URL",
+        "DEMO_CUSTOMER_ID"
+      ]
+    },
+    "coverage": {
+      "runtime": "python",
+      "module": "./coverage.py",
+      "executable": "./.venv/Scripts/python.exe",
+      "inheritEnv": [
+        "APP_ENV",
+        "DATABASE_URL",
+        "DEMO_CUSTOMER_ID"
+      ]
     }
   },
   "tools": [
@@ -30,6 +44,27 @@
         "additionalProperties": false
       },
       "description": "Lista los productos disponibles del catálogo de demostración, con precios en centésimos de UYU y existencias actuales. Puede filtrar por categoría. No crea pedidos."
+    },
+    {
+      "name": "check_serviceability",
+      "worker": "coverage",
+      "handler": "check_serviceability",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "address_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "ID de una dirección guardada del cliente actual."
+          }
+        },
+        "required": [
+          "address_id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Comprueba si una dirección guardada del cliente actual está dentro de una zona de entrega de demostración. Devuelve cobertura y costo de envío en centésimos de UYU. No crea pedidos ni modifica la dirección."
     }
   ],
   "resources": [],

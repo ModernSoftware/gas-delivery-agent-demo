@@ -229,6 +229,201 @@
       },
       "id": "5185f4d5-9a31-47f3-894f-8e32e3aede7b",
       "schemaHash": "e73dc3219ce4db4e9e163b93e93d8e724228533439dd08b091c1d151a83bf643"
+    },
+    {
+      "name": "address-a",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": "address-a"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "addressId": "address-a",
+              "serviceable": true,
+              "zone": {
+                "id": "zone-a",
+                "name": "Zona A de demostración"
+              },
+              "deliveryFeeMinor": 15000,
+              "currency": "UYU",
+              "reason": "COVERED",
+              "message": "La dirección tiene cobertura de entrega de demostración."
+            }
+          }
+        ]
+      },
+      "id": "289d76df-8b95-47e3-8dba-5ddba29f9e29",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "address-a-zone-b",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": "address-a-zone-b"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "addressId": "address-a-zone-b",
+              "serviceable": true,
+              "zone": {
+                "id": "zone-b",
+                "name": "Zona B de demostración"
+              },
+              "deliveryFeeMinor": 20000,
+              "currency": "UYU",
+              "reason": "COVERED",
+              "message": "La dirección tiene cobertura de entrega de demostración."
+            }
+          }
+        ]
+      },
+      "id": "f8b71d2a-046a-4ed5-a407-d61506ef7657",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "address-a-boundary",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": "address-a-boundary"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "addressId": "address-a-boundary",
+              "serviceable": true,
+              "zone": {
+                "id": "zone-a",
+                "name": "Zona A de demostración"
+              },
+              "deliveryFeeMinor": 15000,
+              "currency": "UYU",
+              "reason": "COVERED",
+              "message": "La dirección tiene cobertura de entrega de demostración."
+            }
+          }
+        ]
+      },
+      "id": "f8a47ce8-c274-4e6f-9e4f-52f2a3371ab3",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "address-a-outside",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": "address-a-outside"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "addressId": "address-a-outside",
+              "serviceable": false,
+              "zone": null,
+              "deliveryFeeMinor": null,
+              "currency": "UYU",
+              "reason": "OUTSIDE_SERVICE_AREA",
+              "message": "La dirección está fuera de las zonas de entrega de demostración."
+            }
+          }
+        ]
+      },
+      "id": "a8596ee2-905e-496a-8126-d823abc06a3f",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "address-b",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": "address-b"
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": []
+      },
+      "id": "7e6125ce-5eda-406a-a3b2-22f921bbe0bb",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "address-unknown",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": "address-unknown"
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": []
+      },
+      "id": "772e702c-08a0-44cf-a5b5-a6a8f139559c",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "null-input",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {},
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/address_id"
+      },
+      "id": "cef616a8-d5a1-4aea-a809-43b12f5c7c79",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "empty-address",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": ""
+      },
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/address_id"
+      },
+      "id": "ec6bb679-e068-4338-aed9-15a9617a2e7f",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "invalid-field",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": "address-a",
+        "customer_id": "customer-b"
+      },
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/customer_id"
+      },
+      "id": "28ae5f42-4810-4a54-976e-008d19770bf0",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
     }
   ]
 }
