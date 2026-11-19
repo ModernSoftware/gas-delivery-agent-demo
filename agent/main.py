@@ -20,7 +20,7 @@ def timeout_seconds(value):
     return seconds
 
 
-def build_model(provider, model_id, region=None, ollama_url='http://127.0.0.1:11434', *, model_timeout=60):
+def build_model(provider, model_id, region=None, ollama_url='http://localhost:11434', *, model_timeout=60):
     if not provider or not model_id:
         raise DemoError('Para conversar indica --provider y --model. --check no necesita un modelo.')
 
@@ -67,11 +67,11 @@ def build_model(provider, model_id, region=None, ollama_url='http://127.0.0.1:11
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Gas a Casa — Demo: agente local de consultas en español.')
     parser.add_argument('--check', action='store_true', help='Comprueba MCP sin crear ni invocar un modelo.')
-    parser.add_argument('--mcp-url', default='http://127.0.0.1:5173/mcp', help='Endpoint HTTP local de Forge o MCPack.')
+    parser.add_argument('--mcp-url', default='http://localhost:5173/mcp', help='Endpoint HTTP local de Forge o MCPack.')
     parser.add_argument('--provider', choices=['ollama', 'anthropic', 'bedrock'])
     parser.add_argument('--model', help='Identificador explícito de un modelo que admita herramientas.')
     parser.add_argument('--region', help='Región de Bedrock.')
-    parser.add_argument('--ollama-url', default='http://127.0.0.1:11434')
+    parser.add_argument('--ollama-url', default='http://localhost:11434')
     parser.add_argument('--question-timeout', type=timeout_seconds, default=90,
                         help='Segundos antes de solicitar cancelar una pregunta completa (por defecto 90).')
     parser.add_argument('--model-timeout', type=timeout_seconds, default=60,

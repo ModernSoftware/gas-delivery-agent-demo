@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from client import Conversation, DemoError, POLICY_URI, READ_TOOLS, connect, local_url, preflight
 import main
+import verify
 from strands.models.model import Model
 
 
@@ -129,6 +130,28 @@ class AgentIntegrationTests(unittest.TestCase):
         self.assertIn('CLI-DEMO-0001', output.getvalue())
         self.assertIn('No se invocó ningún modelo', output.getvalue())
 
+    def test_standalone_scenario_verification_calls_both_runtimes_without_model(self):
+        output = io.StringIO()
+        with patch('main.build_model', side_effect=AssertionError('No inference allowed')):
+            with redirect_stdout(output):
+                code = verify.main(['--mcp-url', self.url])
+        report = json.loads(output.getvalue())
+
+        self.assertEqual(code, 0)
+        self.assertEqual(report['ownOrders'], 7)
+        self.assertFalse(report['modelInvoked'])
+        self.assertEqual(set(report['tools']), READ_TOOLS)
+        self.assertIn('foreign_order_rejected', report['checks'])
+
+    def test_scenario_verification_rejects_wrong_actor_before_extra_reads(self):
+        context = SimpleNamespace(profile=copy.deepcopy(self.context.profile))
+        context.profile['customer']['customerId'] = 'customer-b'
+        client = Mock()
+        with patch('verify.preflight', return_value=context):
+            with self.assertRaisesRegex(DemoError, 'requiere customer-a'):
+                verify.verify_scenario(client)
+        client.call_tool_sync.assert_not_called()
+
     def test_real_tools_and_guidance_reach_strands_model(self):
         model = ScriptedModel([
             ('get_my_profile', {}),
@@ -142,7 +165,7 @@ class AgentIntegrationTests(unittest.TestCase):
         answer = conversation.ask('Consulta mi historial y los importes antiguos.')
         results = tool_results(model)
 
-        self.assertIn('datos ficticios', answer)
+        self.assertIn('Datos y entregas ficticios', answer)
         self.assertEqual(payload(results[0])['customer']['customerNumber'], 'CLI-DEMO-0001')
         self.assertEqual(payload(results[1])['count'], 3)
         self.assertTrue(payload(results[2])['serviceable'])
@@ -171,7 +194,114 @@ class AgentIntegrationTests(unittest.TestCase):
         self.assertEqual(result['status'], 'error')
         self.assertEqual(payload(result)['code'], 'ORDER_NOT_FOUND')
         self.assertIn('[MCP] get_order: error', trace.getvalue())
+        self.assertIn('ORDER_NOT_FOUND', trace.getvalue())
         self.assertNotIn('ORD-DEMO-0024', trace.getvalue())
+
+    def test_order_view_overrides_invented_total_eta_address_and_utc_times(self):
+        model = ScriptedModel([
+            ('get_order', {'order_id': 'ORD-DEMO-0025'}),
+            '<thinking>private-model-thought</thinking> Total 950 UYU. Dpto. Ficticio B. '
+            'Llegará pronto. Confirmado a las 10:00.'
+        ])
+        answer = Conversation(self.client, self.context, model).ask('¿Cómo va mi pedido? ¿Cuándo llega?')
+
+        for expected in ['En reparto', 'Total: UYU 1.100,00', 'envío: UYU 150,00',
+                         '17/11/2026 07:00', '17/11/2026 07:15', '17/11/2026 07:30',
+                         'No hay una hora estimada', 'Domicilio ficticio A']:
+            self.assertIn(expected, answer)
+        for forbidden in ['private-model-thought', '<thinking>', 'Dpto. Ficticio B', 'Llegará pronto', '10:00']:
+            self.assertNotIn(forbidden, answer)
+
+    def test_historical_receipt_uses_saved_unit_price_quantity_and_payment_status(self):
+        model = ScriptedModel([('get_order', {'order_id': 'ORD-DEMO-0001'}), 'Precio actual UYU 950.'])
+        answer = Conversation(self.client, self.context, model).ask('¿Cuánto pagué?')
+
+        self.assertIn('2 × UYU 940,00 = UYU 1.880,00', answer)
+        self.assertIn('Total: UYU 2.030,00', answer)
+        self.assertIn('Cobrado (simulado)', answer)
+        self.assertIn('23/10/2026 09:00', answer)
+
+    def test_complete_history_continues_when_model_stops_after_first_page(self):
+        model = ScriptedModel([('list_my_orders', {}), 'Aquí están cinco pedidos. ¿Deseas ver más?'])
+        trace = io.StringIO()
+        conversation = Conversation(self.client, self.context, model, trace=True)
+        with redirect_stderr(trace):
+            answer = conversation.ask('Muéstrame todos mis pedidos anteriores.')
+
+        self.assertIn('Historial completo de tus pedidos: 7', answer)
+        self.assertNotIn('¿Deseas ver más?', answer)
+        for number in [25, 21, 17, 13, 9, 5, 1]:
+            self.assertEqual(answer.count(f'ORD-DEMO-{number:04}'), 1)
+        self.assertEqual(conversation.budget.calls, 2)
+        self.assertIn('· history', trace.getvalue())
+        self.assertEqual(len(model.requests), 2)
+        # Existing public MCP schemas and the model's original page stay intact.
+        self.assertEqual(payload(tool_results(model)[0])['count'], 5)
+
+    def test_history_pagination_respects_shared_budget_and_marks_partial(self):
+        model = ScriptedModel([('list_my_orders', {'limit': 1}), 'Todos tus pedidos.'])
+        conversation = Conversation(self.client, self.context, model, max_calls=2)
+        answer = conversation.ask('Muéstrame todo.')
+
+        self.assertIn('Historial parcial de tus pedidos: 2', answer)
+        self.assertIn('no está completo', answer)
+        self.assertNotIn('Todos tus pedidos.', answer)
+        self.assertEqual(conversation.budget.calls, 2)
+        self.assertEqual(conversation.agent.messages, [])
+
+    def test_history_reuses_pages_already_requested_by_model(self):
+        model = ScriptedModel([
+            ('list_my_orders', {}), ('list_my_orders', {'cursor': 'ORD-DEMO-0009'}), 'Listado.'
+        ])
+        conversation = Conversation(self.client, self.context, model)
+        answer = conversation.ask('Todos mis pedidos.')
+
+        self.assertIn('Historial completo de tus pedidos: 7', answer)
+        self.assertEqual(conversation.budget.calls, 2)
+        self.assertEqual(answer.count('ORD-DEMO-0001'), 1)
+
+    def test_coverage_never_invites_order_creation(self):
+        model = ScriptedModel([
+            ('check_serviceability', {'address_id': 'address-a'}), 'Puedes proceder a realizar tu pedido sin problemas.'
+        ])
+        answer = Conversation(self.client, self.context, model).ask('¿Tienen cobertura?')
+
+        self.assertIn('UYU 150,00', answer)
+        self.assertIn('no habilita la creación de pedidos', answer)
+        self.assertNotIn('Puedes proceder', answer)
+
+    def test_catalog_view_is_major_currency_and_preserves_stock(self):
+        model = ScriptedModel([('list_products', {'category': 'cylinder_exchange'}), 'Todos los precios están en centésimos.'])
+        answer = Conversation(self.client, self.context, model).ask('¿Qué cambios ofrecen?')
+
+        for expected in ['UYU 950,00; disponibles: 12', 'UYU 3.200,00; disponibles: 4', 'UYU 800,00; disponibles: 8']:
+            self.assertIn(expected, answer)
+        self.assertNotIn('centésimos', answer)
+
+    def test_invalid_argument_recovery_has_safe_diagnostic_and_no_false_final_error(self):
+        model = ScriptedModel([
+            ('list_products', {'category': 'private-invalid-value'}),
+            ('list_products', {'category': 'cylinder_exchange'}), 'Productos.'
+        ])
+        trace = io.StringIO()
+        with redirect_stderr(trace):
+            answer = Conversation(self.client, self.context, model, trace=True).ask('Consulta privada ficticia.')
+
+        self.assertIn('INVALID_ARGUMENTS/enum', trace.getvalue())
+        self.assertIn('list_products: correcto', trace.getvalue())
+        self.assertNotIn('private-invalid-value', trace.getvalue() + answer)
+        self.assertNotIn('Consulta privada', trace.getvalue())
+        self.assertNotIn('No se pudo completar', answer)
+
+    def test_no_tool_response_removes_thinking_without_mutating_provider_history(self):
+        model = ScriptedModel(['<thinking>private-thought</thinking>Hola.', 'Otra respuesta.'])
+        conversation = Conversation(self.client, self.context, model)
+        answer = conversation.ask('Hola')
+        conversation.ask('Otra consulta')
+
+        self.assertIn('Hola.', answer)
+        self.assertNotIn('private-thought', answer)
+        self.assertIn('<thinking>private-thought</thinking>', str(model.requests[-1]['messages']))
 
     def test_call_budget_blocks_excess_tool_execution(self):
         model = ScriptedModel([('list_products', {})] * 3 + ['Terminé.'])

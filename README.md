@@ -2,7 +2,7 @@
 
 A Spanish-language, local-first lab demonstrating **Modern MCP Forge → MCPack → Strands Agents → Terraform/AWS**. Working fictional provider: **Gas a Casa — Demo**.
 
-**Current stage: local Strands CLI and all three MCP capability types.** Five Node/Python tools, a policy resource and a Spanish prompt are implemented, with 30 Forge tool cases and exact business-error assertions. The CLI supports model-free connection checks and explicit Ollama/Anthropic/Bedrock selection. Automated tests exercise real MCP/Strands calls without paid inference; a live-model rehearsal is the next manual step. The website, JWT propagation, Cognito and AWS deployment are upcoming work. All customers, addresses, products, prices, orders and payments are fictional. No gas is sold or delivered.
+**Current stage: local Strands CLI with verified Spanish fact views.** Five Node/Python tools, a policy resource and a Spanish prompt are implemented, with 30 Forge tool cases and exact business-error assertions. Live Ollama and Bedrock Nova Lite rehearsals established the end-to-end flow. The CLI now formats MCP facts directly, completes bounded history pagination, hides thinking blocks from general replies and diagnoses tool errors without printing their payloads. Recheck the live models with these fixes, then follow Workshop 6 to run an actual Forge export independently. The website, JWT propagation, Cognito and AWS deployment are upcoming work. All customers, addresses, products, prices, orders and payments are fictional. No gas is sold or delivered.
 
 Diego creates the Forge project, declares each tool and wires/tests its handler. Supporting code and infrastructure arrive incrementally through pull requests. His Forge-generated project, native manifest, Node/Python workers and named cases are committed under `gas-mcp-server/`.
 
@@ -10,14 +10,14 @@ Diego creates the Forge project, declares each tool and wires/tests its handler.
 
 Prerequisites: Git, **Node 22.16+**, Docker Desktop using Linux containers (Windows/macOS) or Docker Engine + the Compose plugin (Linux). Start Docker before running the commands. PostgreSQL need not be installed on the host. Forge is installed separately; use the existing Forge 0.10.0 workbench for the first workshop.
 
-After the foundation PR is merged:
+Clone the merged foundation:
 
 ```sh
 git clone https://github.com/ModernSoftware/gas-delivery-agent-demo.git
 cd gas-delivery-agent-demo
 ```
 
-To review the foundation before merge, check out `feat/local-foundation` after cloning. In Git Bash, macOS or Linux:
+To review the response fixes before merge, check out `fix/grounded-console-responses` after cloning. In Git Bash, macOS or Linux:
 
 ```sh
 cp .env.example .env
@@ -62,7 +62,15 @@ uv run --project agent --frozen python agent/main.py --check
 npm run test:agent
 ```
 
-The CLI defaults to Forge at `http://127.0.0.1:5173/mcp`. It reads `mcpack://gas-delivery/demo_policy`, retrieves `gas_delivery_assistant(question)` and checks the server-selected customer. See [Workshop 5](docs/workshops/05-strands-agent.md) for explicit provider/model selection, Spanish scenarios and execution limits. Use Python 3.12 and uv 0.13.9+; the agent environment is separate from the native Python worker.
+The CLI defaults to Forge at `http://localhost:5173/mcp`. It reads `mcpack://gas-delivery/demo_policy`, retrieves `gas_delivery_assistant(question)` and checks the server-selected customer. See [Workshop 5](docs/workshops/05-strands-agent.md) for explicit provider/model selection, Spanish scenarios and execution limits. Use Python 3.12 and uv 0.13.9+; the agent environment is separate from the native Python worker.
+
+The model selects the real MCP tools. For questions that invoke tools, the application displays their structured results as Spanish fact views: money, dates, saved prices, statuses and coverage notices do not depend on model prose. Greetings/general responses still use model text after thinking-block filtering. Tool selection and no-tool replies still require live evaluation. The client completes the returned history chain within its shared call/deadline limits; the MCP tool's original pagination contract remains unchanged.
+
+[Workshop 6 — export and independent run](docs/workshops/06-standalone-export.md) advances the local part of the deployment roadmap without AWS. Its model-free acceptance command can also check Forge now:
+
+```sh
+uv run --project agent --frozen python agent/verify.py --mcp-url http://localhost:5173/mcp
+```
 
 ## Daily commands
 
