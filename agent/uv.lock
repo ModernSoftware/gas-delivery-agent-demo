@@ -199,6 +199,7 @@ name = "gas-delivery-demo-agent"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "httpx" },
     { name = "httpx2" },
     { name = "mcp" },
     { name = "strands-agents", extra = ["anthropic", "ollama"] },
@@ -206,6 +207,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "httpx", specifier = "==0.28.1" },
     { name = "httpx2", specifier = "==2.16.2" },
     { name = "mcp", specifier = "==2.3.0" },
     { name = "strands-agents", extras = ["anthropic", "ollama"], specifier = "==1.65.0" },

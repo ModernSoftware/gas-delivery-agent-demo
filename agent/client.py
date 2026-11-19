@@ -3,15 +3,17 @@
 import json
 import sys
 import threading
+import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import timedelta
 from urllib.parse import urlsplit
 
+import httpx
 import httpx2
 from mcp.client.streamable_http import streamable_http_client
 from strands import Agent
-from strands.hooks import AfterToolCallEvent, BeforeToolCallEvent, HookProvider
+from strands.hooks import AfterModelCallEvent, AfterToolCallEvent, BeforeModelCallEvent, BeforeToolCallEvent, HookProvider
 from strands.tools.executors.sequential import SequentialToolExecutor
 from strands.tools.mcp import MCPClient
 
@@ -26,6 +28,32 @@ MAX_MESSAGES = 10
 
 class DemoError(Exception):
     """A controlled message that can safely be displayed to the demo user."""
+
+
+def is_timeout(error):
+    """Recognize wrapped provider timeouts without displaying their URLs/payloads."""
+    from botocore.exceptions import ConnectTimeoutError, ReadTimeoutError
+
+    pending = [error]
+    seen = set()
+
+    while pending:
+        current = pending.pop()
+
+        if id(current) in seen:
+            continue
+
+        seen.add(id(current))
+
+        if isinstance(current, (TimeoutError, httpx.TimeoutException, httpx2.TimeoutException,
+                                ConnectTimeoutError, ReadTimeoutError)):
+            return True
+        if isinstance(current, BaseExceptionGroup):
+            pending.extend(current.exceptions)
+
+        pending.extend(item for item in [current.__cause__, current.__context__] if item is not None)
+
+    return False
 
 
 def local_url(value):
@@ -175,10 +203,28 @@ class ToolBudget(HookProvider):
     def reset(self):
         self.calls = 0
         self.blocked = False
+        self.model_calls = 0
+        self.model_started = None
 
     def register_hooks(self, registry):
         registry.add_callback(BeforeToolCallEvent, self.before)
         registry.add_callback(AfterToolCallEvent, self.after)
+        registry.add_callback(BeforeModelCallEvent, self.before_model)
+        registry.add_callback(AfterModelCallEvent, self.after_model)
+
+    def before_model(self, event):
+        self.model_calls += 1
+        self.model_started = time.monotonic()
+
+        if self.trace:
+            print(f'[Modelo] llamada {self.model_calls} iniciada.', file=sys.stderr, flush=True)
+
+    def after_model(self, event):
+        if self.trace and self.model_started is not None:
+            elapsed = time.monotonic() - self.model_started
+            status = 'error' if event.exception is not None else 'finalizada'
+
+            print(f'[Modelo] llamada {self.model_calls} {status} ({elapsed:.1f} s).', file=sys.stderr, flush=True)
 
     def before(self, event):
         if event.tool_use['name'] not in READ_TOOLS or self.calls >= self.maximum:
@@ -205,6 +251,13 @@ class Conversation:
         self.timeout = timeout
         self.budget = ToolBudget(max_calls, trace)
         self.reset()
+
+    def timeout_message(self):
+        return (
+            f'Respuesta parcial: se alcanzó el límite de {self.timeout:g} segundos para esta pregunta. '
+            'La aplicación solicitó detener la generación; no fue una cancelación tuya. '
+            'La conversación se reinició. Para un modelo local lento, aumenta --question-timeout.'
+        )
 
     def reset(self):
         policy_text = json.dumps(self.context.policy, ensure_ascii=False)
@@ -262,8 +315,18 @@ class Conversation:
                 limits={'turns': self.max_turns, 'total_tokens': 30000},
                 cancel_signal=cancel
             )
-        except Exception:
+        except Exception as error:
             self.reset()
+
+            if cancel.is_set():
+                raise DemoError(self.timeout_message()) from None
+            if is_timeout(error):
+                raise DemoError(
+                    'Se agotó la espera de red durante la consulta al modelo o a sus herramientas. '
+                    'La conversación se reinició. Si Ollama está cargando o procesando lentamente, '
+                    'aumenta --model-timeout y --question-timeout; si falla MCP, revisa Forge.'
+                ) from None
+
             raise
         finally:
             timer.cancel()
@@ -271,8 +334,16 @@ class Conversation:
         limited = self.budget.blocked or cancel.is_set() or result.stop_reason != 'end_turn'
         text = '\n'.join(block['text'] for block in result.message['content'] if 'text' in block)
 
-        if limited:
+        if cancel.is_set():
+            # Strands uses "Cancelled by user" even for our application timer.
+            # Its synthetic cancellation message is not a model answer.
+            text = self.timeout_message()
+        elif result.stop_reason == 'cancelled':
+            text = 'La generación fue cancelada. La conversación se reinició.'
+        elif limited:
             text += '\nRespuesta parcial: se alcanzó un límite o la generación no terminó. La conversación se reinició.'
+
+        if limited:
             self.reset()
         if not text.strip():
             text = 'El modelo no devolvió una respuesta de texto. Prueba otra pregunta.'

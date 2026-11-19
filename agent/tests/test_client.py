@@ -8,8 +8,11 @@ import os
 from pathlib import Path
 import sys
 import unittest
+from types import SimpleNamespace
 from contextlib import redirect_stderr, redirect_stdout
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+
+import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -68,6 +71,25 @@ class SlowModel(ScriptedModel):
         await asyncio.sleep(0.1)
         yield {'contentBlockDelta': {'delta': {'text': 'No debe continuar tras cancelar.'}}}
         yield {'messageStop': {'stopReason': 'end_turn'}}
+
+
+class TimeoutThenSuccessModel(ScriptedModel):
+    failed = False
+
+    async def stream(self, *args, **kwargs):
+        if not self.failed:
+            self.failed = True
+            raise RuntimeError('private-provider-payload') from httpx.ReadTimeout('private-url-with-secret')
+
+        async for event in super().stream(*args, **kwargs):
+            yield event
+
+
+class SlowFailureModel(ScriptedModel):
+    async def stream(self, *args, **kwargs):
+        await asyncio.sleep(0.1)
+        raise httpx.ReadTimeout('private-timeout-payload')
+        yield
 
 
 def tool_results(model):
@@ -187,7 +209,54 @@ class AgentIntegrationTests(unittest.TestCase):
         answer = conversation.ask('Consulta lenta de prueba.')
 
         self.assertIn('Respuesta parcial', answer)
+        self.assertIn('0.02 segundos', answer)
+        self.assertIn('La aplicación solicitó', answer)
+        self.assertIn('--question-timeout', answer)
+        self.assertNotIn('Cancelled by user', answer)
         self.assertEqual(conversation.agent.messages, [])
+
+    def test_wrapped_network_timeout_is_actionable_and_next_question_can_run(self):
+        model = TimeoutThenSuccessModel(['Respuesta recuperada.'])
+        conversation = Conversation(self.client, self.context, model)
+
+        with self.assertRaises(DemoError) as caught:
+            conversation.ask('Primera consulta.')
+
+        self.assertIn('--model-timeout', str(caught.exception))
+        self.assertNotIn('private-', str(caught.exception))
+        self.assertEqual(conversation.agent.messages, [])
+        self.assertIn('Respuesta recuperada.', conversation.ask('Nueva consulta.'))
+
+    def test_question_deadline_is_reported_when_network_error_arrives_later(self):
+        conversation = Conversation(self.client, self.context, SlowFailureModel([]), timeout=0.02)
+
+        with self.assertRaisesRegex(DemoError, 'límite de 0.02 segundos') as caught:
+            conversation.ask('Consulta lenta.')
+
+        self.assertNotIn('private-', str(caught.exception))
+        self.assertEqual(conversation.agent.messages, [])
+
+    def test_cli_passes_timeout_settings_and_shows_safe_model_progress(self):
+        output = io.StringIO()
+        trace = io.StringIO()
+        model = ScriptedModel(['Respuesta local ficticia.'])
+
+        with patch('main.build_model', return_value=model) as build:
+            with patch('main.Conversation', wraps=Conversation) as create:
+                with redirect_stdout(output), redirect_stderr(trace):
+                    code = main.main([
+                        '--mcp-url', self.url, '--provider', 'ollama', '--model', 'test-only',
+                        '--message', 'Pregunta privada ficticia.', '--trace',
+                        '--question-timeout', '300', '--model-timeout', '180'
+                    ])
+
+        self.assertEqual(code, 0)
+        self.assertEqual(build.call_args.kwargs['model_timeout'], 180)
+        self.assertEqual(create.call_args.kwargs['timeout'], 300)
+        self.assertIn('pregunta: 300 s', trace.getvalue())
+        self.assertIn('[Modelo] llamada 1 iniciada', trace.getvalue())
+        self.assertIn('[Modelo] llamada 1 finalizada', trace.getvalue())
+        self.assertNotIn('Pregunta privada ficticia.', trace.getvalue())
 
     def test_reset_and_separate_conversations_do_not_share_messages(self):
         model = ScriptedModel(['Primera respuesta.', 'Segunda respuesta.'])
@@ -217,6 +286,33 @@ class AgentIntegrationTests(unittest.TestCase):
 
 
 class ConfigurationTests(unittest.TestCase):
+    def test_provider_timeout_reaches_each_sdk_without_inference(self):
+        constructors = {provider: Mock() for provider in ['anthropic', 'bedrock', 'ollama']}
+        modules = {
+            'strands.models.anthropic': SimpleNamespace(AnthropicModel=constructors['anthropic']),
+            'strands.models.bedrock': SimpleNamespace(BedrockModel=constructors['bedrock']),
+            'strands.models.ollama': SimpleNamespace(OllamaModel=constructors['ollama'])
+        }
+
+        with patch.dict(sys.modules, modules), patch.dict(os.environ, {'ANTHROPIC_API_KEY': 'test-only'}):
+            for provider in constructors:
+                main.build_model(provider, 'test-model', 'us-east-1', model_timeout=180)
+
+        self.assertEqual(constructors['anthropic'].call_args.kwargs['client_args']['timeout'], 180)
+        self.assertEqual(constructors['bedrock'].call_args.kwargs['boto_client_config'].read_timeout, 180)
+        self.assertEqual(constructors['ollama'].call_args.kwargs['ollama_client_args']['timeout'], 180)
+        self.assertEqual(constructors['ollama'].call_args.kwargs['keep_alive'], '15m')
+
+    def test_invalid_timeout_flags_are_rejected_before_connecting(self):
+        for flag in ['--question-timeout', '--model-timeout']:
+            for value in ['0', '-1', '1801', 'nan', '1.5']:
+                with self.subTest(flag=flag, value=value), patch('main.connect') as connect_mock:
+                    with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
+                        main.main(['--check', flag, value])
+
+                    self.assertEqual(caught.exception.code, 2)
+                    connect_mock.assert_not_called()
+
     def test_remote_or_credentialed_urls_are_rejected(self):
         for url in ['https://example.com/mcp', 'http://0.0.0.0/mcp', 'http://127.0.0.1.evil/mcp',
                     'http://user:secret@localhost/mcp', 'http://localhost/mcp?token=secret',

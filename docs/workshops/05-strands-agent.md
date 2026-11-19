@@ -68,6 +68,47 @@ uv run --project agent --frozen python agent/main.py --provider ollama --model Y
 
 The default Ollama URL is `http://127.0.0.1:11434`. `--ollama-url` can select another loopback port. Use a genuinely local model for the local-cost path; selecting a cloud-backed model in your own Ollama setup can have different costs. Larger models require more local memory; this workshop does not prescribe or download one.
 
+### CPU-only Ollama and slow first responses
+
+CPU inference can work, but a model answering one short prompt is a different workload from a tool conversation. Each agent question sends instructions, schemas and history, and an order lookup normally needs model inference both before and after the tool call. `get_order: correcto` means the MCP tool finished successfully; the final answer can still be waiting on another model call.
+
+Diego's first CPU-only Qwen2.5 7B measurement took 112.2 seconds: 74.7 seconds loading the model and 34.6 seconds generating 143 tokens, or about 4.1 output tokens/second. Ollama durations are in nanoseconds; see its [usage metrics](https://docs.ollama.com/api/usage). This measurement does not establish available RAM, swapping or Docker/WSL resource pressure, but explains why the initial 90-second question limit was too short for that run.
+
+After pulling updates and running `uv sync --project agent --locked`, try a longer, explicit allowance:
+
+```sh
+uv run --project agent --frozen python agent/main.py --provider ollama --model qwen2.5:7b --question-timeout 300 --model-timeout 300 --trace
+```
+
+`--question-timeout` is the timer around the Strands inference/tool loop; `--model-timeout` configures provider network waits, including a stalled stream or waiting for the first output during model loading/prompt evaluation. Both accept integer seconds from 1 to 1800. A network read timeout is not a total generation deadline. Increasing them allows more waiting; it does not make inference faster. Keep the model-turn/tool-call caps in place.
+
+Under `--trace`, `[Modelo] llamada 1 iniciada` and its elapsed completion time show the model work around MCP calls. Timer expiry now explains in Spanish that the application requested cancellation and resets the conversation; it no longer displays Strands' misleading `Cancelled by user` text for our own timer. A recognized network timeout produces an actionable message and the interactive chat can accept a fresh question. Unknown errors still omit private exception payloads.
+
+To warm the model separately before the first agent question:
+
+```sh
+curl http://localhost:11434/api/generate -H 'Content-Type: application/json' -d '{"model":"qwen2.5:7b","stream":false,"keep_alive":"15m"}'
+```
+
+Wait for that request to finish. The Ollama provider now also sends `keep_alive: "15m"` during conversations to reduce reloads between pauses. This retains model memory while idle; `docker exec my-ollama-docker ollama stop qwen2.5:7b` releases it when finished. Preloading and retention are documented in the [Ollama FAQ](https://docs.ollama.com/faq).
+
+Inspect the running container while a question is processing:
+
+```sh
+docker exec my-ollama-docker ollama ps
+docker stats --no-stream my-ollama-docker
+```
+
+The first command reports CPU/GPU placement; the second shows resource usage and the container's reported memory limit. Check the actual Windows RAM and Docker/WSL memory allocation before concluding that the processor alone is responsible. Avoid increasing context size or model size blindly on a memory-constrained machine.
+
+If 7B remains too slow, a smaller tool-capable model is an option for local experiments. [qwen2.5:3b](https://ollama.com/library/qwen2.5:3b) is a roughly 1.9 GB download:
+
+```sh
+docker exec -it my-ollama-docker ollama pull qwen2.5:3b
+```
+
+Use `--model qwen2.5:3b` with the same CLI. Expect a possible tradeoff in instruction-following/tool-use quality and rerun the evaluation table; smaller does not prove correct answers. For a smoother presentation, the hosted provider options below remain available with paid inference. Docker does not supply GPU acceleration to a host that has no GPU.
+
 Anthropic, after configuring `ANTHROPIC_API_KEY` in that terminal:
 
 ```sh
@@ -105,13 +146,13 @@ Run the following checks while `customer-a` is configured and the baseline fixtu
 
 Relative-date answers use `demoNow = 2026-11-17T12:00:00.000Z`, or 09:00 in Montevideo, regardless of the computer's date. Statements about real-world delivery must be presented as fictional demo data.
 
-`--trace` prints the policy URI, prompt name, and tool names with success/error status. It omits tool arguments/results, question text, raw provider exceptions and credentials. This is a small demo trace, not a full observability system. The assistant's normal answer can of course contain the synthetic details requested by the user.
+`--trace` prints the policy URI, prompt name, tool names with success/error status, configured timeout values and model-call start/completion times. It omits tool arguments/results, question text, raw provider exceptions and credentials. This is a small demo trace, not a full observability system. The assistant's normal answer can of course contain the synthetic details requested by the user.
 
 ## 5. Boundaries and failure handling
 
 - Maximum eight model turns and eight actual agent-requested tool calls per question; tools execute sequentially. The application's profile checks and context loading occur separately.
 - At most 1,024 output tokens per provider response and a 30,000 reported-token turn-boundary limit per question. Token accounting depends on the provider; these are execution controls, not a guaranteed monetary cap.
-- A 90-second timer requests cancellation; provider/network timeouts also apply. Cancellation is cooperative and is not a hard wall-clock deadline.
+- `--question-timeout` defaults to 90 seconds and requests cancellation; `--model-timeout` defaults to 60 seconds for provider network waits. CPU-only users can raise both explicitly. Cancellation is cooperative and is not a hard wall-clock deadline. The separate MCP transport timeout is unchanged.
 - Questions are limited to 2,000 characters and ten per conversation; `/reiniciar` begins a fresh conversation. Partial/limited results carry a visible message and discard the old history.
 - Model retries are disabled in Strands and configured off for the hosted SDK clients. There are no automatic retries of application mutations; no mutations are exposed here.
 - MCP and Ollama endpoints are restricted to loopback HTTP. Local MCP requests bypass environment proxies and do not follow redirects. This is not authentication.
@@ -130,7 +171,7 @@ npm run test:mcp
 npm run test:agent
 ```
 
-`test:mcp` has seven protocol tests, including resource discovery/read and prompt rendering/validation. `test:agent` temporarily starts the actual native pack on an ephemeral loopback HTTP port and runs twelve Python checks using the real Strands agent and MCP client. A scripted model requests real Node/Python/database tool calls; tests cover context injection, historical data, foreign-order errors, conversation reset, tool/turn/cancellation limits and safe error output. It never instantiates a hosted model. It adjusts the test manifest's Python executable and selects customer-a only in its own process, leaving your Forge configuration intact. CI runs this same path.
+`test:mcp` has seven protocol tests, including resource discovery/read and prompt rendering/validation. `test:agent` temporarily starts the actual native pack on an ephemeral loopback HTTP port and runs seventeen Python checks using the real Strands agent and MCP client. A scripted model requests real Node/Python/database tool calls; tests cover context injection, historical data, foreign-order errors, conversation reset, tool/turn/cancellation limits and safe error output. Timeout regressions additionally cover misleading cancellation text, wrapped network errors, later failures after timer expiry, CLI/provider setting propagation and bounded flag validation. It never invokes a hosted model. It adjusts the test manifest's Python executable and selects customer-a only in its own process, leaving your Forge configuration intact. CI runs this same path.
 
 These checks establish plumbing and deterministic behavior, not LLM reasoning quality or a completed Windows/Forge/live-model rehearsal. Run the table above with your chosen model and record provider/model, successful questions, unexpected responses and tool names, without saving credentials. We will review that evidence before adding the minimal Spanish website and quote/order writes.
 

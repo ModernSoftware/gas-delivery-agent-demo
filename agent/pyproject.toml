@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.14"
 dependencies = [
   "strands-agents[anthropic,ollama]==1.65.0",
   "mcp==2.3.0",
+  "httpx==0.28.1",
   "httpx2==2.16.2",
 ]
 
