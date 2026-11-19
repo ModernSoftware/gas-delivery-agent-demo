@@ -1,0 +1,34 @@
+{
+  "scenarioId": "montevideo-v1",
+  "synthetic": true,
+  "demoNow": "2026-11-17T12:00:00.000Z",
+  "locale": "es-UY",
+  "timezone": "America/Montevideo",
+  "currency": "UYU",
+  "defaultCustomerId": "customer-a",
+  "customers": [
+    {"id":"customer-a","number":"CLI-DEMO-0001","name":"Ana Demo","kind":"residential","status":"approved","email":"ana@example.invalid"},
+    {"id":"customer-b","number":"CLI-DEMO-0002","name":"Comercio Demo","kind":"small_business","status":"approved","email":"comercio@example.invalid"},
+    {"id":"customer-c","number":"CLI-DEMO-0003","name":"Luis Demo","kind":"residential","status":"pending_review","email":"luis@example.invalid"},
+    {"id":"customer-d","number":"CLI-DEMO-0004","name":"María Demo","kind":"residential","status":"approved","email":"maria@example.invalid"},
+    {"id":"customer-e","number":"CLI-DEMO-0005","name":"Pablo Demo","kind":"residential","status":"disabled","email":"pablo@example.invalid"}
+  ],
+  "zones": [
+    {"id":"zone-a","name":"Zona A de demostración","deliveryFeeMinor":15000,"geometry":{"type":"Polygon","coordinates":[[[-56.18,-34.91],[-56.16,-34.91],[-56.16,-34.89],[-56.18,-34.89],[-56.18,-34.91]]]}},
+    {"id":"zone-b","name":"Zona B de demostración","deliveryFeeMinor":20000,"geometry":{"type":"Polygon","coordinates":[[[-56.155,-34.91],[-56.135,-34.91],[-56.135,-34.89],[-56.155,-34.89],[-56.155,-34.91]]]}}
+  ],
+  "addresses": [
+    {"id":"address-a","customerId":"customer-a","label":"Domicilio ficticio A","latitude":-34.900,"longitude":-56.170,"zoneId":"zone-a"},
+    {"id":"address-b","customerId":"customer-b","label":"Comercio ficticio B","latitude":-34.900,"longitude":-56.145,"zoneId":"zone-b"},
+    {"id":"address-c","customerId":"customer-c","label":"Domicilio ficticio C","latitude":-34.895,"longitude":-56.175,"zoneId":"zone-a"},
+    {"id":"address-d","customerId":"customer-d","label":"Domicilio ficticio D","latitude":-34.896,"longitude":-56.140,"zoneId":"zone-b"},
+    {"id":"address-e","customerId":"customer-e","label":"Domicilio ficticio E","latitude":-34.906,"longitude":-56.165,"zoneId":"zone-a"}
+  ],
+  "products": [
+    {"sku":"EX-ACERO-13","name":"Cambio de garrafa de acero de 13 kg","category":"cylinder_exchange","material":"steel","capacityKg":13,"priceMinor":95000,"stock":12},
+    {"sku":"NV-ACERO-13","name":"Garrafa nueva de acero de 13 kg, llena","category":"filled_cylinder","material":"steel","capacityKg":13,"priceMinor":220000,"stock":6},
+    {"sku":"EX-COMPUESTO-10","name":"Cambio de garrafa de material compuesto de 10 kg","category":"cylinder_exchange","material":"composite","capacityKg":10,"priceMinor":80000,"stock":8},
+    {"sku":"EX-ACERO-45","name":"Cambio de cilindro de acero de 45 kg","category":"cylinder_exchange","material":"steel","capacityKg":45,"priceMinor":320000,"stock":4},
+    {"sku":"COCINA-PORTATIL","name":"Cocina portátil de demostración","category":"portable_stove","material":null,"capacityKg":null,"priceMinor":140000,"stock":5}
+  ]
+}

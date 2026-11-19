@@ -1,0 +1,1000 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "All products",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_products",
+      "arguments": {},
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "currency": "UYU",
+              "count": 5,
+              "products": [
+                {
+                  "sku": "COCINA-PORTATIL",
+                  "name": "Cocina portátil de demostración",
+                  "category": "portable_stove",
+                  "material": null,
+                  "capacityKg": null,
+                  "priceMinor": 140000,
+                  "currency": "UYU",
+                  "available": 5
+                },
+                {
+                  "sku": "EX-ACERO-13",
+                  "name": "Cambio de garrafa de acero de 13 kg",
+                  "category": "cylinder_exchange",
+                  "material": "steel",
+                  "capacityKg": 13,
+                  "priceMinor": 95000,
+                  "currency": "UYU",
+                  "available": 12
+                },
+                {
+                  "sku": "EX-ACERO-45",
+                  "name": "Cambio de cilindro de acero de 45 kg",
+                  "category": "cylinder_exchange",
+                  "material": "steel",
+                  "capacityKg": 45,
+                  "priceMinor": 320000,
+                  "currency": "UYU",
+                  "available": 4
+                },
+                {
+                  "sku": "EX-COMPUESTO-10",
+                  "name": "Cambio de garrafa de material compuesto de 10 kg",
+                  "category": "cylinder_exchange",
+                  "material": "composite",
+                  "capacityKg": 10,
+                  "priceMinor": 80000,
+                  "currency": "UYU",
+                  "available": 8
+                },
+                {
+                  "sku": "NV-ACERO-13",
+                  "name": "Garrafa nueva de acero de 13 kg, llena",
+                  "category": "filled_cylinder",
+                  "material": "steel",
+                  "capacityKg": 13,
+                  "priceMinor": 220000,
+                  "currency": "UYU",
+                  "available": 6
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "id": "07793b2f-5712-47c7-9d45-441f30e215bf",
+      "schemaHash": "e73dc3219ce4db4e9e163b93e93d8e724228533439dd08b091c1d151a83bf643"
+    },
+    {
+      "name": "Exchanges",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_products",
+      "arguments": {
+        "category": "cylinder_exchange"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "currency": "UYU",
+              "count": 3,
+              "products": [
+                {
+                  "sku": "EX-ACERO-13",
+                  "name": "Cambio de garrafa de acero de 13 kg",
+                  "category": "cylinder_exchange",
+                  "material": "steel",
+                  "capacityKg": 13,
+                  "priceMinor": 95000,
+                  "currency": "UYU",
+                  "available": 12
+                },
+                {
+                  "sku": "EX-ACERO-45",
+                  "name": "Cambio de cilindro de acero de 45 kg",
+                  "category": "cylinder_exchange",
+                  "material": "steel",
+                  "capacityKg": 45,
+                  "priceMinor": 320000,
+                  "currency": "UYU",
+                  "available": 4
+                },
+                {
+                  "sku": "EX-COMPUESTO-10",
+                  "name": "Cambio de garrafa de material compuesto de 10 kg",
+                  "category": "cylinder_exchange",
+                  "material": "composite",
+                  "capacityKg": 10,
+                  "priceMinor": 80000,
+                  "currency": "UYU",
+                  "available": 8
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "id": "1e318ec5-635a-4f2c-ab0c-268cdc1a4c32",
+      "schemaHash": "e73dc3219ce4db4e9e163b93e93d8e724228533439dd08b091c1d151a83bf643"
+    },
+    {
+      "name": "New filled cylinder",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_products",
+      "arguments": {
+        "category": "filled_cylinder"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "currency": "UYU",
+              "count": 1,
+              "products": [
+                {
+                  "sku": "NV-ACERO-13",
+                  "name": "Garrafa nueva de acero de 13 kg, llena",
+                  "category": "filled_cylinder",
+                  "material": "steel",
+                  "capacityKg": 13,
+                  "priceMinor": 220000,
+                  "currency": "UYU",
+                  "available": 6
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "id": "f222a3d0-5d36-44c2-8ea9-d65a8da0fdbe",
+      "schemaHash": "e73dc3219ce4db4e9e163b93e93d8e724228533439dd08b091c1d151a83bf643"
+    },
+    {
+      "name": "Portable stove",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_products",
+      "arguments": {
+        "category": "portable_stove"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "currency": "UYU",
+              "count": 1,
+              "products": [
+                {
+                  "sku": "COCINA-PORTATIL",
+                  "name": "Cocina portátil de demostración",
+                  "category": "portable_stove",
+                  "material": null,
+                  "capacityKg": null,
+                  "priceMinor": 140000,
+                  "currency": "UYU",
+                  "available": 5
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "id": "65193316-2032-4eb2-9ef8-89e3cd5a7351",
+      "schemaHash": "e73dc3219ce4db4e9e163b93e93d8e724228533439dd08b091c1d151a83bf643"
+    },
+    {
+      "name": "Invalid category",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_products",
+      "arguments": {
+        "category": "industrial"
+      },
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/category"
+      },
+      "id": "431166bd-b5f6-4d68-ac04-c6475e7fdc4b",
+      "schemaHash": "e73dc3219ce4db4e9e163b93e93d8e724228533439dd08b091c1d151a83bf643"
+    },
+    {
+      "name": "Unexpected customer argument",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_products",
+      "arguments": {
+        "category": "filled_cylinder",
+        "customer_id": "customer-b"
+      },
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/customer_id"
+      },
+      "id": "5185f4d5-9a31-47f3-894f-8e32e3aede7b",
+      "schemaHash": "e73dc3219ce4db4e9e163b93e93d8e724228533439dd08b091c1d151a83bf643"
+    },
+    {
+      "name": "address-a",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": "address-a"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "addressId": "address-a",
+              "serviceable": true,
+              "zone": {
+                "id": "zone-a",
+                "name": "Zona A de demostración"
+              },
+              "deliveryFeeMinor": 15000,
+              "currency": "UYU",
+              "reason": "COVERED",
+              "message": "La dirección tiene cobertura de entrega de demostración."
+            }
+          }
+        ]
+      },
+      "id": "289d76df-8b95-47e3-8dba-5ddba29f9e29",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "address-a-zone-b",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": "address-a-zone-b"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "addressId": "address-a-zone-b",
+              "serviceable": true,
+              "zone": {
+                "id": "zone-b",
+                "name": "Zona B de demostración"
+              },
+              "deliveryFeeMinor": 20000,
+              "currency": "UYU",
+              "reason": "COVERED",
+              "message": "La dirección tiene cobertura de entrega de demostración."
+            }
+          }
+        ]
+      },
+      "id": "f8b71d2a-046a-4ed5-a407-d61506ef7657",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "address-a-boundary",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": "address-a-boundary"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "addressId": "address-a-boundary",
+              "serviceable": true,
+              "zone": {
+                "id": "zone-a",
+                "name": "Zona A de demostración"
+              },
+              "deliveryFeeMinor": 15000,
+              "currency": "UYU",
+              "reason": "COVERED",
+              "message": "La dirección tiene cobertura de entrega de demostración."
+            }
+          }
+        ]
+      },
+      "id": "f8a47ce8-c274-4e6f-9e4f-52f2a3371ab3",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "address-a-outside",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": "address-a-outside"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "addressId": "address-a-outside",
+              "serviceable": false,
+              "zone": null,
+              "deliveryFeeMinor": null,
+              "currency": "UYU",
+              "reason": "OUTSIDE_SERVICE_AREA",
+              "message": "La dirección está fuera de las zonas de entrega de demostración."
+            }
+          }
+        ]
+      },
+      "id": "a8596ee2-905e-496a-8126-d823abc06a3f",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "address-b",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": "address-b"
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "ADDRESS_NOT_FOUND"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "No se encontró esa dirección entre tus direcciones guardadas."
+          }
+        ]
+      },
+      "id": "7e6125ce-5eda-406a-a3b2-22f921bbe0bb",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "address-unknown",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": "address-unknown"
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "ADDRESS_NOT_FOUND"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "No se encontró esa dirección entre tus direcciones guardadas."
+          }
+        ]
+      },
+      "id": "772e702c-08a0-44cf-a5b5-a6a8f139559c",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "null-input",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {},
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/address_id"
+      },
+      "id": "cef616a8-d5a1-4aea-a809-43b12f5c7c79",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "empty-address",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": ""
+      },
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/address_id"
+      },
+      "id": "ec6bb679-e068-4338-aed9-15a9617a2e7f",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "invalid-field",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "check_serviceability",
+      "arguments": {
+        "address_id": "address-a",
+        "customer_id": "customer-b"
+      },
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/customer_id"
+      },
+      "id": "28ae5f42-4810-4a54-976e-008d19770bf0",
+      "schemaHash": "1e6356894fbac2803dee96e67e2d985a12920834ecf4110ff2323a6f9fc8a7e7"
+    },
+    {
+      "name": "get-my-profile-ok",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_my_profile",
+      "arguments": {},
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "customer": {
+                "customerId": "customer-a",
+                "customerNumber": "CLI-DEMO-0001",
+                "displayName": "Ana Demo",
+                "kind": "residential",
+                "status": "approved"
+              },
+              "addresses": [
+                {
+                  "id": "address-a",
+                  "label": "Domicilio ficticio A",
+                  "latitude": -34.9,
+                  "longitude": -56.17,
+                  "zoneId": "zone-a"
+                },
+                {
+                  "id": "address-a-boundary",
+                  "label": "Dirección ficticia en el borde de zona A",
+                  "latitude": -34.9,
+                  "longitude": -56.18,
+                  "zoneId": "zone-a"
+                },
+                {
+                  "id": "address-a-outside",
+                  "label": "Dirección ficticia sin cobertura",
+                  "latitude": -34.9,
+                  "longitude": -56.19,
+                  "zoneId": null
+                },
+                {
+                  "id": "address-a-zone-b",
+                  "label": "Dirección ficticia de prueba en zona B",
+                  "latitude": -34.9,
+                  "longitude": -56.145,
+                  "zoneId": "zone-b"
+                }
+              ],
+              "demoNow": "2026-11-17T12:00:00.000Z",
+              "locale": "es-UY",
+              "timezone": "America/Montevideo"
+            }
+          }
+        ]
+      },
+      "id": "0cd83ab8-bf2e-4fa5-8ecc-45af6771a17a",
+      "schemaHash": "99334726611ccf58a148b0814696bfa6fe08c1b2d027e946beccf5a74331c9aa"
+    },
+    {
+      "name": "get-my-profile-invalid-input",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_my_profile",
+      "arguments": {
+        "customer_id": "customer-b"
+      },
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/customer_id"
+      },
+      "id": "74fe1ac7-fd1e-4ecb-a49b-0b12429e1f34",
+      "schemaHash": "99334726611ccf58a148b0814696bfa6fe08c1b2d027e946beccf5a74331c9aa"
+    },
+    {
+      "name": "list-my-orders-no-limit",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_my_orders",
+      "arguments": {},
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "orders": [
+                {
+                  "id": "ORD-DEMO-0025",
+                  "trackingNumber": "SEG-DEMO-0025",
+                  "status": "out_for_delivery",
+                  "currency": "UYU",
+                  "totalMinor": 110000,
+                  "createdAt": "2026-11-17T10:00:00.000Z"
+                },
+                {
+                  "id": "ORD-DEMO-0021",
+                  "trackingNumber": "SEG-DEMO-0021",
+                  "status": "delivered",
+                  "currency": "UYU",
+                  "totalMinor": 205000,
+                  "createdAt": "2026-11-12T12:00:00.000Z"
+                },
+                {
+                  "id": "ORD-DEMO-0017",
+                  "trackingNumber": "SEG-DEMO-0017",
+                  "status": "delivered",
+                  "currency": "UYU",
+                  "totalMinor": 453000,
+                  "createdAt": "2026-11-08T12:00:00.000Z"
+                },
+                {
+                  "id": "ORD-DEMO-0013",
+                  "trackingNumber": "SEG-DEMO-0013",
+                  "status": "cancelled",
+                  "currency": "UYU",
+                  "totalMinor": 173000,
+                  "createdAt": "2026-11-04T12:00:00.000Z"
+                },
+                {
+                  "id": "ORD-DEMO-0009",
+                  "trackingNumber": "SEG-DEMO-0009",
+                  "status": "delivered",
+                  "currency": "UYU",
+                  "totalMinor": 653000,
+                  "createdAt": "2026-10-31T12:00:00.000Z"
+                }
+              ],
+              "count": 5,
+              "nextCursor": "ORD-DEMO-0009"
+            }
+          }
+        ]
+      },
+      "id": "99dc393b-2b89-49ae-a90c-27605c9ca2f3",
+      "schemaHash": "25d52114a987a40a0743351d386aea1e89296a450c9a0bb85aaac801905276cc"
+    },
+    {
+      "name": "list-my-orders-cursor-1",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_my_orders",
+      "arguments": {
+        "cursor": "ORD-DEMO-0009"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "orders": [
+                {
+                  "id": "ORD-DEMO-0005",
+                  "trackingNumber": "SEG-DEMO-0005",
+                  "status": "delivered",
+                  "currency": "UYU",
+                  "totalMinor": 293000,
+                  "createdAt": "2026-10-27T12:00:00.000Z"
+                },
+                {
+                  "id": "ORD-DEMO-0001",
+                  "trackingNumber": "SEG-DEMO-0001",
+                  "status": "delivered",
+                  "currency": "UYU",
+                  "totalMinor": 203000,
+                  "createdAt": "2026-10-23T12:00:00.000Z"
+                }
+              ],
+              "count": 2,
+              "nextCursor": null
+            }
+          }
+        ]
+      },
+      "id": "8f684233-4107-4ab8-a0be-fd43458ba3d0",
+      "schemaHash": "25d52114a987a40a0743351d386aea1e89296a450c9a0bb85aaac801905276cc"
+    },
+    {
+      "name": "list-my-orders-cursor-2",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_my_orders",
+      "arguments": {
+        "cursor": "ORD-DEMO-0001"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "orders": [],
+              "count": 0,
+              "nextCursor": null
+            }
+          }
+        ]
+      },
+      "id": "eba10aa4-0e5a-4558-979a-45fee5077c23",
+      "schemaHash": "25d52114a987a40a0743351d386aea1e89296a450c9a0bb85aaac801905276cc"
+    },
+    {
+      "name": "list-my-orders-invalid-limit",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_my_orders",
+      "arguments": {
+        "limit": 0
+      },
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/limit"
+      },
+      "id": "9eaa0bf5-98cd-4d44-bcf5-0053e67fa23e",
+      "schemaHash": "25d52114a987a40a0743351d386aea1e89296a450c9a0bb85aaac801905276cc"
+    },
+    {
+      "name": "list-my-orders-invalid-cursor-1",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_my_orders",
+      "arguments": {
+        "cursor": "ORD-DEMO-0024"
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "INVALID_CURSOR"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "La página solicitada no está disponible para tus pedidos."
+          }
+        ]
+      },
+      "id": "67913d8c-b1ec-4013-96d3-668f91c90e67",
+      "schemaHash": "25d52114a987a40a0743351d386aea1e89296a450c9a0bb85aaac801905276cc"
+    },
+    {
+      "name": "list-my-orders-invalid-cursor-2",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_my_orders",
+      "arguments": {
+        "cursor": "ORD-DEMO-9999"
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "INVALID_CURSOR"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "La página solicitada no está disponible para tus pedidos."
+          }
+        ]
+      },
+      "id": "af878f45-e013-48dc-8e3b-7cbc135f1314",
+      "schemaHash": "25d52114a987a40a0743351d386aea1e89296a450c9a0bb85aaac801905276cc"
+    },
+    {
+      "name": "list-my-orders-no-cursor-with-limit",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_my_orders",
+      "arguments": {
+        "limit": 3
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "orders": [
+                {
+                  "id": "ORD-DEMO-0025",
+                  "trackingNumber": "SEG-DEMO-0025",
+                  "status": "out_for_delivery",
+                  "currency": "UYU",
+                  "totalMinor": 110000,
+                  "createdAt": "2026-11-17T10:00:00.000Z"
+                },
+                {
+                  "id": "ORD-DEMO-0021",
+                  "trackingNumber": "SEG-DEMO-0021",
+                  "status": "delivered",
+                  "currency": "UYU",
+                  "totalMinor": 205000,
+                  "createdAt": "2026-11-12T12:00:00.000Z"
+                },
+                {
+                  "id": "ORD-DEMO-0017",
+                  "trackingNumber": "SEG-DEMO-0017",
+                  "status": "delivered",
+                  "currency": "UYU",
+                  "totalMinor": 453000,
+                  "createdAt": "2026-11-08T12:00:00.000Z"
+                }
+              ],
+              "count": 3,
+              "nextCursor": "ORD-DEMO-0017"
+            }
+          }
+        ]
+      },
+      "id": "2c8f58a5-24ea-4521-9d0c-6394333c50a5",
+      "schemaHash": "25d52114a987a40a0743351d386aea1e89296a450c9a0bb85aaac801905276cc"
+    },
+    {
+      "name": "list-my-orders-cursor-and-limit",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "list_my_orders",
+      "arguments": {
+        "cursor": "ORD-DEMO-0009",
+        "limit": 1
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "orders": [
+                {
+                  "id": "ORD-DEMO-0005",
+                  "trackingNumber": "SEG-DEMO-0005",
+                  "status": "delivered",
+                  "currency": "UYU",
+                  "totalMinor": 293000,
+                  "createdAt": "2026-10-27T12:00:00.000Z"
+                }
+              ],
+              "count": 1,
+              "nextCursor": "ORD-DEMO-0005"
+            }
+          }
+        ]
+      },
+      "id": "494b35cf-07aa-48bd-a7c6-483421864802",
+      "schemaHash": "25d52114a987a40a0743351d386aea1e89296a450c9a0bb85aaac801905276cc"
+    },
+    {
+      "name": "get-order-1",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_order",
+      "arguments": {
+        "order_id": "ORD-DEMO-0025"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "order": {
+                "id": "ORD-DEMO-0025",
+                "trackingNumber": "SEG-DEMO-0025",
+                "status": "out_for_delivery",
+                "currency": "UYU",
+                "totalMinor": 110000,
+                "createdAt": "2026-11-17T10:00:00.000Z",
+                "updatedAt": "2026-11-17T10:30:00.000Z",
+                "addressSnapshot": {
+                  "label": "Domicilio ficticio A",
+                  "latitude": -34.9,
+                  "longitude": -56.17
+                },
+                "subtotalMinor": 95000,
+                "deliveryFeeMinor": 15000,
+                "paymentMode": "cash_on_delivery",
+                "paymentStatus": "due",
+                "items": [
+                  {
+                    "lineNumber": 1,
+                    "sku": "EX-ACERO-13",
+                    "productName": "Cambio de garrafa de acero de 13 kg",
+                    "quantity": 1,
+                    "unitPriceMinor": 95000,
+                    "lineTotalMinor": 95000
+                  }
+                ],
+                "events": [
+                  {
+                    "sequence": 1,
+                    "status": "confirmed",
+                    "occurredAt": "2026-11-17T10:00:00.000Z",
+                    "description": "Pedido de demostración confirmado"
+                  },
+                  {
+                    "sequence": 2,
+                    "status": "assigned",
+                    "occurredAt": "2026-11-17T10:15:00.000Z",
+                    "description": "Repartidor simulado asignado"
+                  },
+                  {
+                    "sequence": 3,
+                    "status": "out_for_delivery",
+                    "occurredAt": "2026-11-17T10:30:00.000Z",
+                    "description": "Pedido en reparto simulado"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "id": "b07ade2f-9f63-48bc-ab57-ad7fc76d82dc",
+      "schemaHash": "f6b0deb0397bda3d95e33147df5baa425cfcd813a6ab1a9ddd9ce9d0cbe6d602"
+    },
+    {
+      "name": "get-order-2",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_order",
+      "arguments": {
+        "order_id": "ORD-DEMO-0001"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent",
+            "value": {
+              "order": {
+                "id": "ORD-DEMO-0001",
+                "trackingNumber": "SEG-DEMO-0001",
+                "status": "delivered",
+                "currency": "UYU",
+                "totalMinor": 203000,
+                "createdAt": "2026-10-23T12:00:00.000Z",
+                "updatedAt": "2026-10-23T12:45:00.000Z",
+                "addressSnapshot": {
+                  "label": "Domicilio ficticio A",
+                  "latitude": -34.9,
+                  "longitude": -56.17
+                },
+                "subtotalMinor": 188000,
+                "deliveryFeeMinor": 15000,
+                "paymentMode": "cash_on_delivery",
+                "paymentStatus": "collected_simulated",
+                "items": [
+                  {
+                    "lineNumber": 1,
+                    "sku": "EX-ACERO-13",
+                    "productName": "Cambio de garrafa de acero de 13 kg",
+                    "quantity": 2,
+                    "unitPriceMinor": 94000,
+                    "lineTotalMinor": 188000
+                  }
+                ],
+                "events": [
+                  {
+                    "sequence": 1,
+                    "status": "confirmed",
+                    "occurredAt": "2026-10-23T12:00:00.000Z",
+                    "description": "Pedido de demostración confirmado"
+                  },
+                  {
+                    "sequence": 2,
+                    "status": "assigned",
+                    "occurredAt": "2026-10-23T12:15:00.000Z",
+                    "description": "Repartidor simulado asignado"
+                  },
+                  {
+                    "sequence": 3,
+                    "status": "out_for_delivery",
+                    "occurredAt": "2026-10-23T12:30:00.000Z",
+                    "description": "Pedido en reparto simulado"
+                  },
+                  {
+                    "sequence": 4,
+                    "status": "delivered",
+                    "occurredAt": "2026-10-23T12:45:00.000Z",
+                    "description": "Entrega simulada completada"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "id": "dd995784-7e6c-4b7d-9c07-7036635f799b",
+      "schemaHash": "f6b0deb0397bda3d95e33147df5baa425cfcd813a6ab1a9ddd9ce9d0cbe6d602"
+    },
+    {
+      "name": "get-order-foreign-order-1",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_order",
+      "arguments": {
+        "order_id": "ORD-DEMO-0024"
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "ORDER_NOT_FOUND"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "No se encontró ese pedido entre tus pedidos."
+          }
+        ]
+      },
+      "id": "e7a90096-4cb7-4964-b974-3abc76a43743",
+      "schemaHash": "f6b0deb0397bda3d95e33147df5baa425cfcd813a6ab1a9ddd9ce9d0cbe6d602"
+    },
+    {
+      "name": "get-order-foreign-order-2",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_order",
+      "arguments": {
+        "order_id": "ORD-DEMO-9999"
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "ORDER_NOT_FOUND"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "No se encontró ese pedido entre tus pedidos."
+          }
+        ]
+      },
+      "id": "9e02e641-1b67-46f1-95fc-f7c4dfa09b16",
+      "schemaHash": "f6b0deb0397bda3d95e33147df5baa425cfcd813a6ab1a9ddd9ce9d0cbe6d602"
+    },
+    {
+      "name": "get-order-invalid-input",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_order",
+      "arguments": {},
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/order_id"
+      },
+      "id": "bcf74e71-9ffe-4f7b-85ed-03a64feb6985",
+      "schemaHash": "f6b0deb0397bda3d95e33147df5baa425cfcd813a6ab1a9ddd9ce9d0cbe6d602"
+    }
+  ]
+}

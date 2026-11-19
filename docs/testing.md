@@ -1,0 +1,175 @@
+# Verification
+
+## Foundation checks
+
+`npm run check` validates JSON, JavaScript syntax and fixture relationships. `npm test` checks fixed-clock history, monetary/ownership facts, invalid fixture mutations, development configuration restrictions and SQL literal handling.
+
+The PostgreSQL checks are separate:
+
+```sh
+npm run db:migrate
+npm run db:seed
+npm run db:verify
+npm run db:test
+```
+
+`db:verify` checks persisted rows independently of generator return values. `db:test` attempts invalid stock, quantities, money, cross-customer address assignment and duplicate tracking numbers; it also checks scoped lookups. Changes roll back. These are database checks, not proof of JWT authorization or MCP protocol behavior.
+
+The CI workflow runs the documented Docker/Compose path on PostgreSQL 17, then reapplies migrations and seed after modifying stock to prove user work is preserved. It exercises the explicit reset and verifies original stock returns. It deletes only its disposable CI volume at the end.
+
+## Workshop checks
+
+Diego has saved 30 cases for the five tools in `gas-mcp-server/forge.cases.json` and reported successful execution in Forge and Inspector. Review replayed all 30 inputs against standalone MCPack: 16 successful snapshots matched, six business-error modes matched, and eight invalid inputs were rejected. That replay does not run Forge's named-case runner or verify its validation-pointer matching. All six business-error cases now assert exact codes/messages; see the follow-up below. Foundation CI alone would not establish workshop completion.
+
+## Later verification
+
+- MCP discovery/calls, resource reads and prompt retrieval through Forge and standalone export.
+- Independent database assertions for writes, stock races and uncertain outcomes.
+- Node/Python identity isolation and direct-client bypass tests.
+- Agent evaluations for Spanish tool use and evidence-grounded responses.
+- Export portability with Forge stopped; AWS TLS/JWT/restart/load/cost and teardown evidence.
+
+Never treat a tool's success string or an LLM's self-reported pass as the only persistence oracle.
+
+## Saving validation failures in Forge
+
+Forge's [named test cases guide](https://github.com/ModernSoftware/modern-mcp-forge/blob/v0.10.0/docs/named-test-cases.md) documents the three outcomes and gives a `/quantity` example. It does not provide a complete walkthrough for enum/extra-property failures. The first catalog workshop also omitted the exact paths; this section fills that gap.
+
+1. Open `list_products` → **Test** → **Edit as JSON**. Enter valid JSON with invalid tool arguments, such as `{"category":"industrial"}`. A locally rejected draft need not run successfully before saving a case.
+2. Select **Save as case**. Check **Saved arguments (JSON)** still contains that input.
+3. Set **Expected outcome** to **Input rejected before dispatch**.
+4. Replace **Expected validation path** with `/category`. This field may still contain a result path such as `/structuredContent` from a previous successful call; it is not automatically derived from the current validation error.
+5. Save and run the named case. A pass means Forge detected an input-schema error at that exact path; the handler was not called.
+
+| Input/problem | Expected outcome | Expected validation path |
+| --- | --- | --- |
+| `{"category":"industrial"}` | Input rejected before dispatch | `/category` |
+| `{"customer_id":"customer-b"}` | Input rejected before dispatch | `/customer_id` |
+| `{"category":"filled_cylinder","customer_id":"customer-b"}` | Input rejected before dispatch | `/customer_id` |
+| Missing required `address_id` in Workshop 2 | Input rejected before dispatch | `/address_id` |
+| Invalid nested `items[0].quantity` in a future schema | Input rejected before dispatch | `/items/0/quantity` |
+
+These are **input** pointers, so do not prefix them with `/properties`, `/arguments` or `/structuredContent`. Missing required and unexpected properties use the property's own path. Array indexes start at zero. A property containing `/` escapes it as `~1`; `~` becomes `~0`. An error applying to the whole input uses an empty path, not `/`. Use one intentional error per case to make the expectation clear.
+
+By contrast, **Successful tool result** and **MCP tool error** assertions address the **returned MCP result**, for example `/structuredContent/count` or `/structuredContent/code`. An owned-address lookup that returns `isError: true` is a tool-error case, not an invalid-input case. Transport failures do not count as successful expected tool errors.
+
+Diego's four successful catalog snapshots and two invalid-input cases are correct for the baseline seed. The snapshots include inventory, so later order writes can legitimately make them fail. Before the order workshop, edit those cases in Forge to assert stable fields (count, currency, SKU and price) rather than all stock values. Preserve case IDs and schema hashes through the UI.
+
+## Standalone mixed-language MCP check
+
+Run `npm run test:mcp` after the setup below. The launcher checks the Node version, root development dependencies, the native Node dependency and Python imports before starting MCPack. It then uses the official MCP client to call the committed Node and Python bindings over stdio.
+
+The seven integration tests cover resource/prompt discovery, URI/MIME consistency, rendered question text and prompt validation, plus catalog discovery/queries, Python inside/outside/boundary coverage, profile and fixed clock, all seven owned orders across pages, explicit limits (including Diego's two extra cases), historical line prices/events, exact missing/foreign business errors, and invalid-argument protocol errors. Separate customer-b/c/e processes verify foreign-address/order rejection and pending/disabled read policies. Test actors are explicit per process; no `.env` or running Forge session is changed. These are fixed local identities, not JWT concurrency tests.
+
+The checked-in manifest keeps Diego's Windows interpreter setting. Tests create a unique temporary manifest beside it, changing **only** Python worker executables to the current platform's native-source `.venv`. They use the actual modules, schemas and handler bindings; cleanup removes the temporary file. `MCP_TEST_PYTHON` can explicitly select another test interpreter (relative paths resolve from the repository root). This does not establish deployment-export portability.
+
+CI installs the native Python environment, adds the optional coverage addresses **before** the MCP calls, and runs the tests on Linux. The local Windows commands below match the same source layout. This is separate from Forge's named-case runner and HTTP transport; Inspector supplies that manual evidence. No model calls occur.
+
+## Setup and troubleshooting
+
+Use **Node 22.16 or newer**. The submitted log showed 22.15.0; that is below the declared minimum, although it is not the cause of `ERR_MODULE_NOT_FOUND`. Check `node --version` in the terminal you actually use after upgrading.
+
+From the **repository root**, after pulling changes:
+
+```sh
+npm ci --include=dev
+npm ci --prefix gas-mcp-server/native/gas-delivery
+npm run db:up
+npm run db:migrate
+npm run db:seed
+npm run db:coverage-fixtures
+```
+
+The two npm installs have different roles: root development packages contain the MCP test client/runtime; the native source's package contains `pg`. Installing dependencies in the native source or in Forge does not install the root test client. `--include=dev` also handles environments configured to omit development dependencies.
+
+If Workshop 2 already works in Forge, reuse that native `.venv`. Otherwise, from the native source directory, create it with `uv venv --python 3.12 .venv`, then install the committed requirements into it. Git Bash on Windows:
+
+```sh
+uv pip install --python .venv/Scripts/python.exe -r requirements.txt
+./.venv/Scripts/python.exe -m py_compile coverage.py
+```
+
+PowerShell: `& .\.venv\Scripts\python.exe -m py_compile coverage.py`. macOS/Linux:
+
+```sh
+uv pip install --python .venv/bin/python -r requirements.txt
+./.venv/bin/python -m py_compile coverage.py
+```
+
+`uv -m py_compile ...` is not a Python invocation; `uv` requires a subcommand. Calling the environment's interpreter directly avoids ambiguity. `python -m py_compile coverage.py` is valid too, but may use a different interpreter. Compilation checks syntax; it does not import psycopg/Shapely or test database behavior.
+
+Return to the **repository root** and run:
+
+```sh
+npm run check
+npm test
+npm run db:verify
+npm run test:mcp
+```
+
+`ERR_MODULE_NOT_FOUND` for `@modelcontextprotocol/sdk` occurs before any tool call: repeat root `npm ci --include=dev`. A missing interpreter/import error requires installing the Python environment. Missing coverage-address errors require `db:coverage-fixtures`; do not reset the database to fix dependencies. After an intentional reset, reapply those optional fixtures.
+
+## Reading Inspector error panels
+
+The red **Tool Error** heading is a presentation label, not a substitute for checking the actual response.
+
+| Request while customer-a is configured | Expected behavior | Forge named-case expectation |
+| --- | --- | --- |
+| `address-b` or `address-unknown` | The Python handler returns `isError: true`, structured code `ADDRESS_NOT_FOUND` and the same Spanish message | MCP tool error; assert `/structuredContent/code` |
+| Extra `customer_id` property | Input-schema rejection before the Python handler; wording may differ by client/server transport | Input rejected before dispatch; validation path `/customer_id` |
+| `address-a-outside` | Normal result with `serviceable: false`; this is a valid coverage answer | Successful tool result; assert coverage/reason |
+
+Inspector does not run Forge's saved expectations. Forge's invalid-input case validates locally; direct MCPack calls currently reject these inputs with protocol error `-32602` and `mcpackCode: INVALID_ARGUMENTS`. Do not expect the same wording or a business `code` field for every transport's schema rejection.
+
+The two saved cases **address-b** and **address-unknown** now contain exact error assertions. For reference, their **Expected fields (JSON)** are:
+
+```json
+[
+  {"path":"/structuredContent/code","value":"ADDRESS_NOT_FOUND"},
+  {"path":"/structuredContent/message","value":"No se encontró esa dirección entre tus direcciones guardadas."}
+]
+```
+
+Save through Forge, rerun both, and commit `forge.cases.json`. Their IDs/schema hashes need no manual edit. The integration test already asserts these exact business values independently.
+
+## Workshop 3 review follow-up
+
+The `services/customer-service.mjs` move and its relative import are correct. Keep this layout for domain services. Both extra pagination cases are useful: `limit: 3` ends at `ORD-DEMO-0017`, while cursor `ORD-DEMO-0009` with `limit: 1` returns only `ORD-DEMO-0005` and uses that order as the next cursor.
+
+The review found six cases with **MCP tool error** and `fields: []`, which could pass for the wrong business error. All six are now strengthened: Diego updated the four cursor/order cases in Workshop 4, and the review completed the two older address cases. Their assertions use `/structuredContent/code` and `/structuredContent/message` using these values:
+
+| Tool / saved cases | Code | Message |
+| --- | --- | --- |
+| `check_serviceability`: `address-b`, `address-unknown` | `ADDRESS_NOT_FOUND` | `No se encontró esa dirección entre tus direcciones guardadas.` |
+| `list_my_orders`: `list-my-orders-invalid-cursor-1`, `list-my-orders-invalid-cursor-2` | `INVALID_CURSOR` | `La página solicitada no está disponible para tus pedidos.` |
+| `get_order`: `get-order-foreign-order-1`, `get-order-foreign-order-2` | `ORDER_NOT_FOUND` | `No se encontró ese pedido entre tus pedidos.` |
+
+For each of the two cursor cases, paste:
+
+```json
+[
+  {"path":"/structuredContent/code","value":"INVALID_CURSOR"},
+  {"path":"/structuredContent/message","value":"La página solicitada no está disponible para tus pedidos."}
+]
+```
+
+For each of the two order cases, paste:
+
+```json
+[
+  {"path":"/structuredContent/code","value":"ORDER_NOT_FOUND"},
+  {"path":"/structuredContent/message","value":"No se encontró ese pedido entre tus pedidos."}
+]
+```
+
+The address JSON is in the preceding section. Save/rerun through Forge and commit its case file; do not manually rewrite IDs or schema hashes. The unchanged response for a foreign ID and an unknown ID avoids disclosing another customer's records.
+
+Full successful-result snapshots match the current seed, including the optional coverage addresses. They are valid baseline checks. Before adding writes or more addresses, prefer focused stable fields as described in Workshop 3 so intentional state changes do not break unrelated cases.
+
+## Strands CLI checks
+
+Install the isolated agent environment with `uv sync --project agent --locked`, then run `npm run test:agent`. The launcher checks local configuration, creates a temporary manifest changing only the Python executable, and starts the real native pack on an ephemeral loopback HTTP port. It selects customer-a in its own process and cleans up the host/manifest afterward.
+
+Seventeen Python checks use the real Strands SDK with scripted model events. They verify model-free preflight, explicit resource/prompt injection, all five Node/Python tools and historical DB values, foreign-order error preservation, tool/turn/cancellation budgets, conversation reset, customer-change rejection, URL restrictions and controlled error output. Additional regressions cover configurable question/provider timeouts, wrapped network timeouts, misleading SDK cancellation text and recovery for the next question. CI runs this path after the MCP tests and before changing fixture stock. No provider model is invoked; this is not evidence of live-model reasoning quality.
+
+[Workshop 5](workshops/05-strands-agent.md) supplies the separate Windows/Forge/live-model rehearsal. Use `--check` against the running Forge endpoint first, then explicitly select a provider/model and evaluate the Spanish questions. The committed dependency lock is part of the reproducible test setup.

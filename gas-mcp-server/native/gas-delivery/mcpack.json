@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "name": "gas-delivery",
+  "version": "1.0.0",
+  "workers": {
+    "main": {
+      "runtime": "node",
+      "module": "./handlers.mjs",
+      "inheritEnv": [
+        "APP_ENV",
+        "DATABASE_URL",
+        "DEMO_CUSTOMER_ID"
+      ]
+    },
+    "coverage": {
+      "runtime": "python",
+      "module": "./coverage.py",
+      "executable": "./.venv/Scripts/python.exe",
+      "inheritEnv": [
+        "APP_ENV",
+        "DATABASE_URL",
+        "DEMO_CUSTOMER_ID"
+      ]
+    },
+    "guidance": {
+      "runtime": "node",
+      "module": "./guidance.mjs"
+    }
+  },
+  "tools": [
+    {
+      "name": "list_products",
+      "worker": "main",
+      "handler": "list_products",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "Categoría opcional del producto.",
+            "enum": [
+              "cylinder_exchange",
+              "filled_cylinder",
+              "portable_stove"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Lista los productos disponibles del catálogo de demostración, con precios en centésimos de UYU y existencias actuales. Puede filtrar por categoría. No crea pedidos."
+    },
+    {
+      "name": "check_serviceability",
+      "worker": "coverage",
+      "handler": "check_serviceability",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "address_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "ID de una dirección guardada del cliente actual."
+          }
+        },
+        "required": [
+          "address_id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Comprueba si una dirección guardada del cliente actual está dentro de una zona de entrega de demostración. Devuelve cobertura y costo de envío en centésimos de UYU. No crea pedidos ni modifica la dirección."
+    },
+    {
+      "name": "get_my_profile",
+      "worker": "main",
+      "handler": "get_my_profile",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "description": "Obtiene el perfil y las direcciones guardadas del cliente actual y la fecha de referencia de la demostración. No cambia de cliente."
+    },
+    {
+      "name": "list_my_orders",
+      "worker": "main",
+      "handler": "list_my_orders",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "Cantidad máxima de pedidos; por defecto 5."
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "nextCursor devuelto por la página anterior; omitir en la primera página."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Lista los pedidos del cliente actual, del más reciente al más antiguo, con paginación. No crea ni modifica pedidos."
+    },
+    {
+      "name": "get_order",
+      "worker": "main",
+      "handler": "get_order",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "ID de un pedido, por ejemplo ORD-DEMO-0025."
+          }
+        },
+        "required": [
+          "order_id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Consulta un pedido del cliente actual, sus importes históricos y los eventos de entrega simulada."
+    }
+  ],
+  "resources": [
+    {
+      "name": "demo_policy",
+      "uri": "mcpack://gas-delivery/demo_policy",
+      "worker": "guidance",
+      "handler": "demo_policy",
+      "mimeType": "application/json",
+      "description": "Convenciones y límites de la demostración de Gas a Casa. No contiene datos actuales de clientes ni pedidos."
+    }
+  ],
+  "prompts": [
+    {
+      "name": "gas_delivery_assistant",
+      "worker": "guidance",
+      "handler": "gas_delivery_assistant",
+      "arguments": [
+        {
+          "name": "question",
+          "description": "Pregunta del usuario; no selecciona ni autentica al cliente.",
+          "required": true
+        }
+      ],
+      "description": "Prepara una consulta en español sobre catálogo, cobertura o pedidos propios de la demostración."
+    }
+  ]
+}
