@@ -150,3 +150,9 @@ class HistoryTests(unittest.TestCase):
         self.assertTrue(result['history']['from_cursor'])
         self.assertFalse(result['history']['partial'])
         client.call_tool_sync.assert_not_called()
+
+        # Presentation must retain cursor scope even if completion was skipped
+        # because the model loop reached a limit before the application step.
+        answer = render_facts([record(page([], None), {'cursor': 'ORD-DEMO-0001'})])
+        self.assertIn('desde la página solicitada', answer)
+        self.assertNotIn('Historial completo de tus pedidos', answer)

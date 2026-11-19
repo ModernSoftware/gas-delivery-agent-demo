@@ -362,7 +362,10 @@ class Conversation:
         model_text = without_thinking(''.join(block['text'] for block in result.message['content'] if 'text' in block))
         text = render_facts(records)
         if text is None:
-            text = model_text or 'El modelo no devolvió una respuesta visible. Prueba otra pregunta.'
+            if self.budget.blocked:
+                text = 'La aplicación bloqueó una herramienta no disponible; no se realizó esa acción.'
+            else:
+                text = model_text or 'El modelo no devolvió una respuesta visible. Prueba otra pregunta.'
             text += '\n\n' + NOTICE
 
         if cancel.is_set():

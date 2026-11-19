@@ -314,6 +314,13 @@ class AgentIntegrationTests(unittest.TestCase):
         self.assertIn('Respuesta parcial', answer)
         self.assertEqual(conversation.agent.messages, [])
 
+        unknown = ScriptedModel([('create_order', {}), 'He creado tu pedido.'])
+        conversation = Conversation(self.client, self.context, unknown)
+        answer = conversation.ask('Crea un pedido.')
+        self.assertEqual(conversation.budget.calls, 0)
+        self.assertIn('no se realizó esa acción', answer)
+        self.assertNotIn('He creado tu pedido', answer)
+
     def test_turn_limit_stops_repeated_model_tool_loop(self):
         model = ScriptedModel([('list_products', {})] * 5)
         conversation = Conversation(self.client, self.context, model, max_turns=2)

@@ -168,7 +168,8 @@ def render_facts(records):
         if name == 'get_my_profile' and any(r['name'] != name and r['result'].get('status') == 'success' for r in records):
             continue
         try:
-            part = fact_view(name, data, record.get('history', {}))
+            history = record.get('history', {'from_cursor': bool(record.get('arguments', {}).get('cursor'))})
+            part = fact_view(name, data, history)
         except (KeyError, TypeError, ValueError, OverflowError):
             part = 'La herramienta devolvió datos que no se pudieron presentar de forma fiable.'
         if part not in parts:
