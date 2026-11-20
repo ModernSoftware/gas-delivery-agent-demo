@@ -10,9 +10,9 @@ The fixture generator creates stable historical records from one fixed clock. Da
 
 ```mermaid
 flowchart TD
-  U["Spanish CLI chat"] --> A["Local Strands agent"]
+  U["Spanish CLI or web chat"] --> A["Local Strands agent"]
   A --> M["Chosen model provider"]
-  A --> F["Forge MCP endpoint"]
+  A --> F["Forge or standalone MCPack"]
   F --> N["Node catalog and history"]
   F --> P["Python coverage"]
   F --> G["Node policy and prompt"]
@@ -22,7 +22,7 @@ flowchart TD
 
 Forge remains a trusted local authoring/testing workbench. Its Node/Python native workers run application code. Node provides catalog/customer history and guidance; Python checks coverage. Commercial transactions, dispatch and ETA simulation are later additions. All helpers stay within one native source so it can be exported.
 
-The CLI explicitly reads `mcpack://gas-delivery/demo_policy` and retrieves `gas_delivery_assistant(question)`; registering tools alone does not provide that content. It exposes an exact read-only tool allowlist to Strands, bounds execution and keeps each conversation in its own process memory. The CLI has a model-free connection check and a model-free scenario verifier. Live inference requires explicit provider/model selection; hosted inference can cost money without hosting the agent in AWS. The minimal Spanish website follows the CLI rehearsal.
+The CLI explicitly reads `mcpack://gas-delivery/demo_policy` and retrieves `gas_delivery_assistant(question)`; registering tools alone does not provide that content. It exposes an exact read-only tool allowlist to Strands, bounds execution and keeps each conversation in its own process memory. The CLI has a model-free connection check and a model-free scenario verifier. Live inference requires explicit provider/model selection; hosted inference can cost money without hosting the agent in AWS. The Spanish website reuses the same Conversation class through a local Python backend.
 
 `presentation.py` renders only this question's successful structured MCP results, plus allowlisted business-error messages. These standard fact views replace model-authored factual prose: they preserve historical line prices and payment status, use integer money formatting and IANA time-zone conversion, and never infer an ETA or permission to write. Greetings/general replies without tools retain model text with thinking blocks removed only at display time. The provider's original conversation remains intact. This is a deliberately constrained read-only presentation layer, not a general verifier of arbitrary model claims; tool choice and no-tool answers still need evaluation.
 
@@ -41,3 +41,9 @@ Later, the standalone MCPack host validates JWTs and carries a trusted per-invoc
 Export the actual native source, install its locked dependencies, prove it runs with Forge stopped, then containerize that artifact. Terraform will provision an authenticated HTTPS MCP service and durable data for a bounded AWS rehearsal. A locally running Strands agent may call Bedrock inference and the AWS MCP endpoint; hosting the agent itself in AWS is a separate choice.
 
 No cloud infrastructure, JWT verifier, delivery simulator or website is implemented yet. There is no deployment toggle that can make the synthetic identity safe for public use.
+
+## Spanish web boundary
+
+`agent/web.py` serves a buildless provider landing page, an iframe-compatible `/chat` and same-origin JSON endpoints. Browser requests carry a session cookie and CSRF header, never a model credential, MCP URL or customer ID. The backend shares the local MCP transport but gives each browser session its own Strands Conversation/model instance and transcript. Synchronous agent work runs off the HTTP event loop, with per-session exclusion and a two-question global concurrency cap. Sessions/history are bounded and ephemeral.
+
+The web listener is fixed to localhost. Host/Origin checks, same-origin framing, request-size limits and plain-text answer rendering constrain this local lab; they are not authentication. All browser sessions still act as the single server-configured demo customer. Customer changes require restarting the web backend. Public deployment and cross-origin embedding wait for trusted identity, login and an explicit deployment design.

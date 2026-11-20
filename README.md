@@ -2,7 +2,7 @@
 
 A Spanish-language, local-first lab demonstrating **Modern MCP Forge → MCPack → Strands Agents → Terraform/AWS**. Working fictional provider: **Gas a Casa — Demo**.
 
-**Current stage: local Strands CLI with verified Spanish fact views.** Five Node/Python tools, a policy resource and a Spanish prompt are implemented, with 30 Forge tool cases and exact business-error assertions. Live Ollama and Bedrock Nova Lite rehearsals established the end-to-end flow. The CLI now formats MCP facts directly, completes bounded history pagination, hides thinking blocks from general replies and diagnoses tool errors without printing their payloads. Recheck the live models with these fixes, then follow Workshop 6 to run an actual Forge export independently. The website, JWT propagation, Cognito and AWS deployment are upcoming work. All customers, addresses, products, prices, orders and payments are fictional. No gas is sold or delivered.
+**Current stage: local Spanish website and Strands chat, with a verified standalone export.** Five Node/Python tools, a policy resource and a Spanish prompt are implemented, with 30 Forge tool cases. The CLI and web chat present MCP facts in Spanish, complete bounded history pagination and keep model credentials on the backend. Diego's clean standalone export and Nova Lite rehearsal passed on Windows; see the [rehearsal evidence](docs/evidence/2026-11-20-standalone-rehearsal.md). Quotes/order writes, dispatch, trusted JWT propagation, Cognito and AWS deployment remain upcoming work. All customers, addresses, products, prices, orders and payments are fictional. No gas is sold or delivered.
 
 Diego creates the Forge project, declares each tool and wires/tests its handler. Supporting code and infrastructure arrive incrementally through pull requests. His Forge-generated project, native manifest, Node/Python workers and named cases are committed under `gas-mcp-server/`.
 
@@ -17,7 +17,7 @@ git clone https://github.com/ModernSoftware/gas-delivery-agent-demo.git
 cd gas-delivery-agent-demo
 ```
 
-To review the response fixes before merge, check out `fix/grounded-console-responses` after cloning. In Git Bash, macOS or Linux:
+To review the website before merge, check out `feat/spanish-web-agent` after cloning. It builds on the response fixes in PR #13. In Git Bash, macOS or Linux:
 
 ```sh
 cp .env.example .env
@@ -72,6 +72,17 @@ The model selects the real MCP tools. For questions that invoke tools, the appli
 uv run --project agent --frozen python agent/verify.py --mcp-url http://localhost:5173/mcp
 ```
 
+## Spanish website and chat
+
+After starting Forge or the exported MCPack server and PostgreSQL:
+
+```sh
+uv sync --project agent --locked
+uv run --project agent --frozen python agent/web.py --mcp-url http://localhost:5174/mcp --provider bedrock --model amazon.nova-lite-v1:0 --region us-east-1 --trace
+```
+
+Open `http://localhost:8080` for the fictional provider page and embedded chat, or `/chat` for the full page. Change the MCP URL to port 5173 for Forge. Sending a question uses the selected provider; opening the page does not invoke a model. [Workshop 7](docs/workshops/07-spanish-web.md) covers Ollama, browser sessions, reset, same-origin embedding and verification. All listeners remain local, and customer identity still comes from MCP server configuration.
+
 ## Daily commands
 
 | Command | Effect |
@@ -100,7 +111,8 @@ PostgreSQL is published only at `127.0.0.1:54329`. If that port is occupied, upd
 | `scripts/db.mjs` | Cross-platform Docker/psql orchestration |
 | `tests/` and `db/verify.sql` | Fixture, configuration and real database checks |
 | `docs/workshops/` | Manual Forge exercises, supplied code and agent walkthrough |
-| `agent/` | Spanish Strands CLI, isolated Python environment and pinned dependency lock |
+| `agent/` | Spanish Strands CLI/web backend, isolated Python environment and pinned dependency lock |
+| `agent/static/` | Buildless Spanish landing page and embeddable chat |
 | `gas-mcp-server/native/gas-delivery/` | Forge-generated native source; Node catalog/customer history and Python coverage |
 | `gas-mcp-server/native/gas-delivery/services/` | Shared domain service helpers inside the exportable source |
 | `gas-mcp-server/forge.project.json`, `gas-mcp-server/forge.cases.json` | Committed Forge project and named cases |

@@ -179,3 +179,9 @@ The suite has 39 checks: real Strands/MCP integration with scripted model events
 `uv run --project agent --frozen python agent/verify.py --mcp-url http://localhost:5173/mcp` verifies the real baseline scenario without model inference or database writes. Change the URL to the independent exported host for [Workshop 6](workshops/06-standalone-export.md). An optional `--report artifacts/export-standalone.json` writes a new sanitized JSON report and refuses to overwrite existing evidence.
 
 The verifier checks all five tools, the resource and prompt, seven owned orders through pagination, historical prices, Python coverage, foreign-record rejection and invalid-input rejection. It requires server-configured customer-a. Its integration test runs against the source pack over MCP HTTP; that test does not prove that an actual Forge archive contains the imported helper. Only the manual export/extraction/Forge-stopped rehearsal establishes that boundary.
+
+## Spanish web checks
+
+`npm run test:agent` also exercises the HTTP app with real MCP tools and scripted Strands models: no-model page opening, complete history, per-browser isolation/reset, server-selected identity, Host/Origin/CSRF and body bounds, expiry/capacity, overlapping requests and redacted provider failure/recovery. Browser requests use Starlette's ASGI test client.
+
+`npm run test:web` runs the separate Chrome/Chromium scenario over real HTTP, the same MCP server and PostgreSQL. It verifies the iframe and full page, seven-order continuation, literal untrusted text, reset, reload, session isolation and mobile overflow. Set `CHROME_BIN` if automatic browser discovery fails. CI stores synthetic desktop/mobile screenshots. No test invokes a paid model; live Nova behavior remains a manual workshop check.

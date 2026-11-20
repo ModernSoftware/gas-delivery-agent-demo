@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es-UY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Gas a Casa: demostración de un asistente para consultar productos, cobertura y pedidos ficticios.">
+  <title>Gas a Casa — Demo</title>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/landing.js" defer></script>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Gas a Casa, inicio"><span class="brand-mark" aria-hidden="true">G</span>Gas a Casa</a>
+    <span class="demo-label">DEMOSTRACIÓN</span>
+  </header>
+  <main class="wrap landing">
+    <section class="intro" aria-labelledby="title">
+      <p class="eyebrow">TU GAS, MÁS CERCA</p>
+      <h1 id="title">Una consulta.<br>Todo más claro.</h1>
+      <p class="lead">Conoce nuestros productos, consulta la cobertura de tu dirección y revisa tus pedidos con el asistente de Gas a Casa.</p>
+      <button class="primary" id="open-chat" aria-controls="chat-panel" aria-expanded="false">Hablar con el asistente</button>
+      <a class="quiet-link" href="/chat">Abrir chat en página completa</a>
+      <p class="notice">Datos y entregas ficticios. Por ahora solo puedes consultar: no se crean, cancelan ni cobran pedidos.</p>
+    </section>
+    <section class="services" aria-label="Qué puedes consultar">
+      <article><span class="service-icon" aria-hidden="true">◉</span><h2>El envase que necesitas</h2><p>Consulta cambios de garrafas y cilindros, envases nuevos y cocinas portátiles.</p></article>
+      <article><span class="service-icon" aria-hidden="true">⌖</span><h2>Cobertura en tu zona</h2><p>Comprueba una dirección guardada y conoce el costo de envío de demostración.</p></article>
+      <article><span class="service-icon" aria-hidden="true">≡</span><h2>Tus pedidos, a mano</h2><p>Revisa el estado y los importes guardados de tus pedidos anteriores.</p></article>
+    </section>
+  </main>
+  <footer class="wrap site-footer"><p>Gas a Casa — Demo · Montevideo, Uruguay</p><p>Proyecto abierto de Modern Software · MCPack + Modern MCP Forge + Strands Agents</p></footer>
+  <section id="chat-panel" class="chat-panel" aria-label="Asistente de Gas a Casa" hidden>
+    <div class="panel-bar"><span>Gas a Casa · Asistente</span><button id="close-chat" class="text-button" aria-label="Cerrar el panel del asistente">Cerrar</button></div>
+    <iframe id="chat-frame" title="Chat con el asistente de Gas a Casa" data-src="/chat"></iframe>
+  </section>
+</body>
+</html>

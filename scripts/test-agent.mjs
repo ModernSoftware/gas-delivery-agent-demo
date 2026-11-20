@@ -15,6 +15,7 @@ const nativePython = process.env.MCP_TEST_PYTHON
   : fileURLToPath(new URL(interpreter, source));
 const agentPython = fileURLToPath(new URL(`../agent/${interpreter}`, import.meta.url));
 const temporary = new URL(`.mcpack-test-${randomUUID()}.json`, source);
+const browserTest = process.argv.includes('--browser');
 let server;
 let created = false;
 
@@ -43,9 +44,18 @@ try {
   });
 
   process.exitCode = await new Promise((resolveExit, reject) => {
-    const child = spawn(agentPython, ['-m', 'unittest', 'discover', '-s', 'agent/tests', '-v'], {
+    const arguments_ = ['-m', 'unittest', 'discover', '-s', 'agent/tests', '-v'];
+
+    if (browserTest)
+      arguments_.push('-p', 'test_web.py', '-k', 'test_browser_widget');
+
+    const child = spawn(agentPython, arguments_, {
       cwd: root,
-      env: { ...process.env, GAS_AGENT_TEST_URL: server.url },
+      env: {
+        ...process.env,
+        GAS_AGENT_TEST_URL: server.url,
+        GAS_AGENT_BROWSER_TEST: browserTest ? '1' : '0'
+      },
       stdio: 'inherit',
       timeout: 120000
     });

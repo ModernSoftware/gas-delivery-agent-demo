@@ -1,0 +1,282 @@
+"""Local Spanish website. The browser never receives model credentials or calls MCP directly."""
+
+import argparse
+import copy
+import json
+import logging
+from pathlib import Path
+import secrets
+import sys
+import threading
+import time
+
+from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException
+from starlette.requests import Request
+from starlette.responses import FileResponse, JSONResponse
+from starlette.routing import Route
+import uvicorn
+
+from client import Conversation, DemoError, MAX_MESSAGES, MAX_QUESTION_CHARS, connect, preflight
+from main import build_model, timeout_seconds
+
+STATIC = Path(__file__).with_name('static')
+COOKIE = 'gas_demo_session'
+SESSION_SECONDS = 1800
+MAX_SESSIONS = 8
+MAX_BODY_BYTES = 8192
+
+
+class Session:
+    def __init__(self, now):
+        self.csrf = secrets.token_urlsafe(32)
+        self.touched = now
+        self.lock = threading.Lock()
+        self.conversation = None
+        self.transcript = []
+
+
+class SessionStore:
+    def __init__(self, clock=time.monotonic):
+        self.clock = clock
+        self.lock = threading.Lock()
+        self.sessions = {}
+
+    def get(self, token, create=False):
+        with self.lock:
+            now = self.clock()
+            for key, session in list(self.sessions.items()):
+                if now - session.touched >= SESSION_SECONDS and not session.lock.locked():
+                    del self.sessions[key]
+
+            session = self.sessions.get(token)
+            if session is None and create:
+                if len(self.sessions) >= MAX_SESSIONS:
+                    raise HTTPException(429, 'Hay demasiadas sesiones abiertas. Cierra las otras y espera unos minutos.')
+                token = secrets.token_urlsafe(32)
+                session = self.sessions[token] = Session(now)
+            if session is None:
+                raise HTTPException(401, 'La sesión venció. Recarga la página para comenzar de nuevo.')
+
+            session.touched = now
+            return token, session
+
+
+class LocalBoundary:
+    """Local-only Host/Origin checks plus same-origin, bounded POST requests."""
+
+    def __init__(self, app, port):
+        self.app = app
+        self.hosts = {f'localhost:{port}', f'127.0.0.1:{port}', f'[::1]:{port}'}
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] != 'http':
+            return await self.app(scope, receive, send)
+
+        request = Request(scope)
+        host = request.headers.get('host', '')
+        origin = request.headers.get('origin')
+        bad_origin = origin is not None and origin != 'http://' + host
+        blocked = (host not in self.hosts or bad_origin
+                   or request.headers.get('sec-fetch-site') == 'cross-site'
+                   or (request.method == 'POST' and origin != 'http://' + host))
+
+        async def secure_send(message):
+            if message['type'] == 'http.response.start':
+                message['headers'] = list(message.get('headers', [])) + [
+                    (b'cache-control', b'no-store'),
+                    (b'x-content-type-options', b'nosniff'),
+                    (b'referrer-policy', b'no-referrer'),
+                    (b'content-security-policy', b"default-src 'self'; script-src 'self'; style-src 'self'; "
+                     b"connect-src 'self'; img-src 'self' data:; frame-src 'self'; frame-ancestors 'self'; "
+                     b"base-uri 'none'; form-action 'self'")
+                ]
+            await send(message)
+
+        if blocked:
+            response = JSONResponse({'error': 'Abre esta demostración desde su dirección local.'}, status_code=403)
+            return await response(scope, receive, secure_send)
+
+        await self.app(scope, receive, secure_send)
+
+
+async def body_json(request, expected):
+    if request.headers.get('content-type', '').split(';')[0].strip() != 'application/json':
+        raise HTTPException(415, 'La solicitud debe usar JSON.')
+
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw.extend(chunk)
+        if len(raw) > MAX_BODY_BYTES:
+            raise HTTPException(413, 'La solicitud es demasiado grande.')
+
+    try:
+        data = json.loads(raw)
+    except (ValueError, UnicodeDecodeError):
+        raise HTTPException(400, 'La solicitud no contiene JSON válido.') from None
+
+    if not isinstance(data, dict) or set(data) != expected:
+        raise HTTPException(400, 'La solicitud contiene campos no admitidos.')
+
+    return data
+
+
+def create_app(client, context, model_factory, *, port=8080, provider='ollama', timeout=90, trace=False,
+               store=None):
+    store = store or SessionStore()
+    slots = threading.BoundedSemaphore(2)
+
+    def authenticated(request):
+        _, session = store.get(request.cookies.get(COOKIE))
+        supplied = request.headers.get('x-demo-csrf', '')
+        if not secrets.compare_digest(supplied.encode('utf8'), session.csrf.encode('utf8')):
+            raise HTTPException(403, 'Recarga la página antes de enviar otra consulta.')
+        return session
+
+    async def bootstrap(request):
+        token, session = store.get(request.cookies.get(COOKIE), create=True)
+        if not session.lock.acquire(blocking=False):
+            raise HTTPException(409, 'Hay una consulta en curso. Espera y vuelve a intentar.')
+        try:
+            customer = context.profile['customer']
+            response = JSONResponse({
+                'customer': {key: customer[key] for key in ['displayName', 'customerNumber']},
+                'csrf': session.csrf,
+                'messages': copy.deepcopy(session.transcript),
+                'maxQuestionChars': MAX_QUESTION_CHARS,
+                'maxQuestions': MAX_MESSAGES,
+                'paidInference': provider in {'bedrock', 'anthropic'}
+            })
+            response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True,
+                                samesite='strict', path='/api')
+            return response
+        finally:
+            session.lock.release()
+
+    def answer(session, question):
+        if session.conversation is None:
+            session.conversation = Conversation(client, context, model_factory(), trace=trace, timeout=timeout)
+        reply = session.conversation.ask(question)
+        session.transcript.extend([{'role': 'user', 'text': question}, {'role': 'assistant', 'text': reply}])
+        # Conversation may reset itself after a limit; bound the displayed history too.
+        session.transcript = session.transcript[-MAX_MESSAGES * 2:]
+        return reply
+
+    async def chat(request):
+        session = authenticated(request)
+        data = await body_json(request, {'message'})
+        question = data['message']
+        if not isinstance(question, str) or not 1 <= len(question.strip()) <= MAX_QUESTION_CHARS:
+            raise HTTPException(400, f'Escribe una pregunta de 1 a {MAX_QUESTION_CHARS} caracteres.')
+        if not session.lock.acquire(blocking=False):
+            raise HTTPException(409, 'Ya hay una consulta en curso en esta sesión.')
+        if not slots.acquire(blocking=False):
+            session.lock.release()
+            raise HTTPException(429, 'El asistente está ocupado. Inténtalo de nuevo en unos momentos.')
+
+        try:
+            reply = await run_in_threadpool(answer, session, question.strip())
+            return JSONResponse({'reply': reply})
+        except DemoError as error:
+            return JSONResponse({'error': str(error).replace('Usa /reiniciar.', 'Pulsa Reiniciar.')}, status_code=422)
+        except Exception:
+            session.conversation = None
+            return JSONResponse({'error': 'El asistente no pudo completar la consulta. '
+                                 'La conversación del modelo se reinició. Puedes intentarlo de nuevo.'}, status_code=502)
+        finally:
+            session.touched = store.clock()
+            slots.release()
+            session.lock.release()
+
+    async def reset(request):
+        session = authenticated(request)
+        await body_json(request, set())
+        if not session.lock.acquire(blocking=False):
+            raise HTTPException(409, 'Espera a que termine la consulta antes de reiniciar.')
+        try:
+            session.conversation = None
+            session.transcript.clear()
+            return JSONResponse({'reset': True})
+        finally:
+            session.lock.release()
+
+    async def public_file(request):
+        path = {'/': 'index.html', '/chat': 'chat.html', '/assets/site.css': 'site.css',
+                '/assets/chat.js': 'chat.js', '/assets/landing.js': 'landing.js'}[request.url.path]
+        return FileResponse(STATIC / path)
+
+    async def http_error(request, error):
+        message = error.detail if isinstance(error.detail, str) else 'No se pudo completar la solicitud.'
+        return JSONResponse({'error': message}, status_code=error.status_code)
+
+    routes = [Route(path, public_file) for path in ['/', '/chat', '/assets/site.css',
+                                                   '/assets/chat.js', '/assets/landing.js']]
+    routes += [Route('/api/session', bootstrap), Route('/api/chat', chat, methods=['POST']),
+               Route('/api/reset', reset, methods=['POST'])]
+    app = Starlette(routes=routes, exception_handlers={HTTPException: http_error}, max_body_size=MAX_BODY_BYTES)
+    return LocalBoundary(app, port)
+
+
+def local_port(value):
+    try:
+        port = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError('Indica un puerto entre 1024 y 65535.') from None
+    if not 1024 <= port <= 65535:
+        raise argparse.ArgumentTypeError('Indica un puerto entre 1024 y 65535.')
+    return port
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description='Gas a Casa — Demo: página y chat locales en español.')
+    parser.add_argument('--mcp-url', default='http://localhost:5173/mcp')
+    parser.add_argument('--port', type=local_port, default=8080)
+    parser.add_argument('--provider', choices=['ollama', 'anthropic', 'bedrock'], required=True)
+    parser.add_argument('--model', required=True)
+    parser.add_argument('--region')
+    parser.add_argument('--ollama-url', default='http://localhost:11434')
+    parser.add_argument('--question-timeout', type=timeout_seconds, default=90)
+    parser.add_argument('--model-timeout', type=timeout_seconds, default=60)
+    parser.add_argument('--trace', action='store_true')
+    args = parser.parse_args(argv)
+    logging.disable(logging.CRITICAL)
+
+    try:
+        # Validate provider settings before listening; construction never invokes inference.
+        model = build_model(args.provider, args.model, args.region, args.ollama_url,
+                            model_timeout=args.model_timeout)
+        first_model = [model]
+        model_lock = threading.Lock()
+
+        def model_factory():
+            with model_lock:
+                if first_model:
+                    return first_model.pop()
+            return build_model(
+                args.provider, args.model, args.region, args.ollama_url, model_timeout=args.model_timeout
+            )
+
+        with connect(args.mcp_url) as client:
+            context = preflight(client)
+            app = create_app(client, context, model_factory, port=args.port, provider=args.provider,
+                             timeout=args.question_timeout, trace=args.trace)
+            print(f'Gas a Casa — Demo: http://localhost:{args.port}', flush=True)
+            print('Solo consultas ficticias. Ctrl+C detiene la web. El cliente lo selecciona el servidor MCP.')
+            if args.provider in {'bedrock', 'anthropic'}:
+                print('Enviar una pregunta usa inferencia de pago; abrir la página no invoca el modelo.')
+            uvicorn.run(app, host='localhost', port=args.port, access_log=False, log_level='critical',
+                        proxy_headers=False, timeout_keep_alive=5, limit_concurrency=16)
+        return 0
+    except KeyboardInterrupt:
+        return 0
+    except DemoError as error:
+        print(str(error), file=sys.stderr)
+    except Exception:
+        print('No se pudo iniciar la web. Revisa el puerto, MCP, PostgreSQL y la configuración del modelo. '
+              'Consulta docs/workshops/07-spanish-web.md.', file=sys.stderr)
+    return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

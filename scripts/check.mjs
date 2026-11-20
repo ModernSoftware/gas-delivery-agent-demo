@@ -13,7 +13,7 @@ function files(dir) {
 
 for (const file of files(root)) {
   if (file.endsWith('.json')) JSON.parse(readFileSync(file,'utf8'));
-  if (file.endsWith('.mjs')) {
+  if (file.endsWith('.mjs') || file.endsWith('.js')) {
     const r = spawnSync(process.execPath,['--check',file],{ stdio:'inherit' });
     if (r.status !== 0) process.exit(r.status ?? 1);
   }

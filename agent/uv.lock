@@ -203,8 +203,10 @@ dependencies = [
     { name = "httpx2" },
     { name = "jsonschema" },
     { name = "mcp" },
+    { name = "starlette" },
     { name = "strands-agents", extra = ["anthropic", "ollama"] },
     { name = "tzdata" },
+    { name = "uvicorn" },
 ]
 
 [package.metadata]
@@ -213,8 +215,10 @@ requires-dist = [
     { name = "httpx2", specifier = "==2.16.2" },
     { name = "jsonschema", specifier = "==4.26.0" },
     { name = "mcp", specifier = "==2.3.0" },
+    { name = "starlette", specifier = "==1.10.0" },
     { name = "strands-agents", extras = ["anthropic", "ollama"], specifier = "==1.65.0" },
     { name = "tzdata", specifier = "==2025.2" },
+    { name = "uvicorn", specifier = "==0.54.0" },
 ]
 
 [[package]]
