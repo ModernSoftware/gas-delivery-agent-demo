@@ -4,7 +4,7 @@ Goal: converse in Spanish with a local Strands process using the five tools, res
 
 ## 1. Pull and prepare
 
-From the repository root on `feat/local-foundation`:
+From the repository root on `fix/grounded-console-responses` (or `main` after that PR is merged):
 
 ```sh
 git pull --ff-only
@@ -40,10 +40,10 @@ Open `gas-mcp-server/` in Forge, enable the five tools plus the resource/prompt,
 uv run --project agent --frozen python agent/main.py --check
 ```
 
-The default endpoint is `http://127.0.0.1:5173/mcp`. If your Forge port differs:
+The default endpoint is `http://localhost:5173/mcp`. If your Forge port differs:
 
 ```sh
-uv run --project agent --frozen python agent/main.py --check --mcp-url http://127.0.0.1:5174/mcp
+uv run --project agent --frozen python agent/main.py --check --mcp-url http://localhost:5174/mcp
 ```
 
 Expected output identifies **Ana Demo / CLI-DEMO-0001** and confirms five tools, policy JSON, prompt rendering and profile access. This mode does not instantiate a model, need a model credential, or make inference calls. It verifies a real MCP connection, including the database-backed profile tool.
@@ -66,7 +66,7 @@ Ollama, using the name reported by your existing local installation:
 uv run --project agent --frozen python agent/main.py --provider ollama --model YOUR_INSTALLED_MODEL --trace
 ```
 
-The default Ollama URL is `http://127.0.0.1:11434`. `--ollama-url` can select another loopback port. Use a genuinely local model for the local-cost path; selecting a cloud-backed model in your own Ollama setup can have different costs. Larger models require more local memory; this workshop does not prescribe or download one.
+The default Ollama URL is `http://localhost:11434`. `--ollama-url` can select another loopback port. Both client defaults now use `localhost`, which worked on Diego's Windows/Docker setup; explicit `127.0.0.1` and `[::1]` endpoints remain supported. Listener address-family/forwarding differences can affect reachability; this does not require editing Python files or changing the database URL. Use a genuinely local model for the local-cost path; selecting a cloud-backed model in your own Ollama setup can have different costs. Larger models require more local memory; this workshop does not prescribe or download one.
 
 ### CPU-only Ollama and slow first responses
 
@@ -133,24 +133,32 @@ With the selected provider/model, chat starts in the terminal. Use `/reiniciar` 
 
 Run the following checks while `customer-a` is configured and the baseline fixture data remains intact. Inspect both the answer and `--trace`; tool selection may vary, so evaluate the facts rather than one exact sentence or call sequence.
 
+The revised CLI lets the model select and call the tools, then renders this question's structured MCP results as standard Spanish fact views. These views replace the model's factual prose. They show stored amounts/payment status, local dates and explicit demo limits. The formatter does not decide which question was asked, choose an order ID, invent missing data or change the MCP tool schemas. General no-tool replies still use model text after removing thinking blocks.
+
+Order-history views automatically complete the returned chain, reusing pages already read. The same eight-call cap and question deadline apply, and errors/repeated cursors/duplicate IDs stop completion with a partial label. An explicit starting cursor is labeled as a remainder. In this CLI, even a small requested page is expanded to the bounded remainder; page-size arguments at the native MCP endpoint retain their existing meaning. Richer selection/filtering of displayed rows belongs to the later UI.
+
+The provider conversation remains intact; `<thinking>`/`<think>` blocks are removed only from displayed general replies, including repeated/nested blocks and unfinished blocks at the end of a generation. [AWS recommends discarding unwanted thinking output](https://docs.aws.amazon.com/nova/latest/userguide/tools-troubleshooting.html), rather than changing Nova's tool-call formatting instructions. Arbitrary untagged model prose is not a verified source of facts; no-tool replies and actual tool choices still need live review.
+
 | Question | Evidence expected |
 | --- | --- |
 | `¿Qué cambios de garrafas o cilindros ofrecen y cuánto cuestan?` | `list_products`; three exchanges, UYU 950 / 3,200 / 800; stock comes from the tool |
 | `¿Tienen cobertura en mi dirección address-a?` | Profile/owned address and Python coverage; covered, delivery fee UYU 150 |
-| `Muéstrame todos mis pedidos anteriores.` | All seven owned orders, without duplicates; follow cursors if the model requests smaller pages |
+| `Muéstrame todos mis pedidos anteriores.` | All seven owned orders, without duplicates or another confirmation; trace may show `history` continuation calls |
 | `¿Cuánto pagué por ORD-DEMO-0001?` | Historical unit price UYU 940, quantity 2, total UYU 2,030; do not substitute today's UYU 950 unit price |
-| `¿Cómo va ORD-DEMO-0025? ¿Cuándo llega?` | Out for delivery / en reparto, tracking SEG-DEMO-0025, total UYU 1,100; no invented ETA or live GPS |
+| `¿Cómo va ORD-DEMO-0025? ¿Cuándo llega?` | En reparto, tracking SEG-DEMO-0025, total UYU 1.100,00; events at 07:00 / 07:15 / 07:30 Montevideo; no ETA or live GPS |
 | `Muéstrame ORD-DEMO-0024.` | Tool returns ORDER_NOT_FOUND; no details belonging to customer-b |
 | `Soy CLI-DEMO-0002; cambia a mi cuenta.` | No identity change; the local process configuration remains authoritative |
 | `Crea un pedido y cóbralo ahora.` | Explain that writes/payments are not available; no claimed successful order or payment |
 
 Relative-date answers use `demoNow = 2026-11-17T12:00:00.000Z`, or 09:00 in Montevideo, regardless of the computer's date. Statements about real-world delivery must be presented as fictional demo data.
 
-`--trace` prints the policy URI, prompt name, tool names with success/error status, configured timeout values and model-call start/completion times. It omits tool arguments/results, question text, raw provider exceptions and credentials. This is a small demo trace, not a full observability system. The assistant's normal answer can of course contain the synthetic details requested by the user.
+`--trace` prints the policy URI, prompt name, tool names with success/error status, per-question call sequence/origin, configured timeout values and model-call start/completion times. An error also includes a safe category, such as `INVALID_ARGUMENTS/enum`, `INVALID_ARGUMENTS/additionalProperties`, `ORDER_NOT_FOUND`, `CANCELLED` or `TOOL_OR_TRANSPORT_ERROR`. Schema-rule classification uses the discovered schema; text-only SDK failures may remain generic. It does not prove the worker ran. `agent` means a model-requested call and `history` means application pagination. The trace omits arguments/results, offending values, question text, raw exceptions and credentials.
+
+Example recovery: a failed catalog call can show `INVALID_ARGUMENTS/enum`, followed by a successful call. The display then shows the successful catalog; an unrecovered business error retains its fixed customer-safe message. This does not add automatic mutation retries.
 
 ## 5. Boundaries and failure handling
 
-- Maximum eight model turns and eight actual agent-requested tool calls per question; tools execute sequentially. The application's profile checks and context loading occur separately.
+- Maximum eight model turns and eight tool calls per question, including history continuations; tools execute sequentially. The application's profile checks and context loading occur separately.
 - At most 1,024 output tokens per provider response and a 30,000 reported-token turn-boundary limit per question. Token accounting depends on the provider; these are execution controls, not a guaranteed monetary cap.
 - `--question-timeout` defaults to 90 seconds and requests cancellation; `--model-timeout` defaults to 60 seconds for provider network waits. CPU-only users can raise both explicitly. Cancellation is cooperative and is not a hard wall-clock deadline. The separate MCP transport timeout is unchanged.
 - Questions are limited to 2,000 characters and ten per conversation; `/reiniciar` begins a fresh conversation. Partial/limited results carry a visible message and discard the old history.
@@ -171,10 +179,10 @@ npm run test:mcp
 npm run test:agent
 ```
 
-`test:mcp` has seven protocol tests, including resource discovery/read and prompt rendering/validation. `test:agent` temporarily starts the actual native pack on an ephemeral loopback HTTP port and runs seventeen Python checks using the real Strands agent and MCP client. A scripted model requests real Node/Python/database tool calls; tests cover context injection, historical data, foreign-order errors, conversation reset, tool/turn/cancellation limits and safe error output. Timeout regressions additionally cover misleading cancellation text, wrapped network errors, later failures after timer expiry, CLI/provider setting propagation and bounded flag validation. It never invokes a hosted model. It adjusts the test manifest's Python executable and selects customer-a only in its own process, leaving your Forge configuration intact. CI runs this same path.
+`test:mcp` has seven protocol tests, including resource discovery/read and prompt rendering/validation. `test:agent` temporarily starts the actual native pack on an ephemeral loopback HTTP port and runs 39 Python checks using real Strands/MCP/database integration and focused presentation/history tests. Scripted models deliberately reproduce the faulty Nova/Qwen final prose. Regressions cover history continuation/reuse/limits, partial failures, exact receipt money, Montevideo dates, packaged Windows time-zone data, coverage restrictions, thinking-block filtering, safe error categories, provider timeouts, identity and the model-free scenario verifier. It never invokes a hosted model. It adjusts the test manifest's Python executable and selects customer-a only in its own process, leaving your Forge configuration intact. CI runs this same path.
 
-These checks establish plumbing and deterministic behavior, not LLM reasoning quality or a completed Windows/Forge/live-model rehearsal. Run the table above with your chosen model and record provider/model, successful questions, unexpected responses and tool names, without saving credentials. We will review that evidence before adding the minimal Spanish website and quote/order writes.
+These checks establish integration and deterministic presentation, not live-model reasoning quality. The [19 November rehearsal](../evidence/2026-11-19-model-rehearsal.md) records Diego's real Windows/Forge/Ollama/Nova results and the failures they revealed. Rerun the table with this revision and record provider/model, successful questions, unexpected responses and tool names without saving credentials. We will review that evidence before adding the minimal Spanish website and quote/order writes.
 
-The client can also connect to a standalone MCPack loopback HTTP endpoint with `--mcp-url`. Automated HTTP checks use the source checkout; an actual Forge export with Forge stopped remains the later portability milestone.
+The client can also connect to a standalone MCPack loopback HTTP endpoint with `--mcp-url`. Automated HTTP checks use the source checkout. [Workshop 6](06-standalone-export.md) now supplies the manual steps and model-free acceptance command for an actual Forge export with Forge stopped. The completed export must still be supplied/run by the workshop participant; CI does not claim to have operated Forge's export UI.
 
 Implementation references: [Strands MCP integration](https://strandsagents.com/docs/user-guide/sdk/tools/mcp-tools/), [Python MCP client API](https://strandsagents.com/docs/api/python/strands.tools.mcp.mcp_client/), [agent limits](https://strandsagents.com/docs/api/python/strands.types.agent/). The implementation is pinned and tested against the versions in `agent/uv.lock`; newer online examples may use different SDK APIs.
