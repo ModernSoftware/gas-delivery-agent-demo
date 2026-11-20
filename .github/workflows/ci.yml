@@ -50,7 +50,10 @@ jobs:
       - name: Check Spanish website in Chrome with a scripted model and real MCP
         env:
           GAS_WEB_SCREENSHOTS: ${{ runner.temp }}/gas-web
-        run: npm run test:web
+        run: |
+          for attempt in 1 2 3; do
+            GAS_WEB_SCREENSHOTS="$GAS_WEB_SCREENSHOTS/$attempt" npm run test:web
+          done
       - name: Save website review screenshots
         if: always()
         uses: actions/upload-artifact@v4
