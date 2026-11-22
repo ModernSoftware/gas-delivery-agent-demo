@@ -24,7 +24,7 @@ def wants_active_orders(question):
     text = normalized(question)
     return bool(re.search(r'\bpedidos?\b', text)
                 and re.search(r'\b(tengo|tenemos|mi|mis|nuestro|nuestros)\b', text)
-                and re.search(r'\b(en curso|en proceso|en reparto|activos?|pendientes?|por entregar)\b', text))
+                and re.search(r'\b(en curso|en proceso|en progreso|en reparto|activos?|pendientes?|por entregar)\b', text))
 
 
 def no_evidence_reply(question):

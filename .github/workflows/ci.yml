@@ -45,6 +45,7 @@ jobs:
           npm run db:coverage-fixtures
           npm run db:verify
       - run: npm run test:mcp
+      - run: npm run test:checkout
       - name: Check Strands and real MCP HTTP without paid inference
         run: npm run test:agent
       - name: Check Spanish website in Chrome with a scripted model and real MCP

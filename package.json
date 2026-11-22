@@ -21,7 +21,9 @@
     "test:mcp": "node --env-file-if-exists=.env scripts/test-mcp.mjs",
     "test:agent": "node --env-file-if-exists=.env scripts/test-agent.mjs",
     "test:web": "node --env-file-if-exists=.env scripts/test-agent.mjs --browser",
-    "db:coverage-fixtures": "node --env-file-if-exists=.env scripts/db.mjs coverage-fixtures"
+    "db:coverage-fixtures": "node --env-file-if-exists=.env scripts/db.mjs coverage-fixtures",
+    "test:checkout": "node --env-file-if-exists=.env scripts/test-mcp.mjs --checkout",
+    "checkout": "node --env-file-if-exists=.env scripts/checkout.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.64.1",

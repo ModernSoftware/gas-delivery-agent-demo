@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { readFile, writeFile, unlink } from 'node:fs/promises';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -37,6 +37,8 @@ try {
 
   // Only this test process selects customer-a; .env and Forge remain unchanged.
   process.env.DEMO_CUSTOMER_ID = 'customer-a';
+  process.env.CHECKOUT_SECRET = randomBytes(32).toString('hex');
+  process.env.CHECKOUT_PYTHON = nativePython;
   server = await serveHttp(fileURLToPath(temporary), {
     host: '127.0.0.1',
     port: 0,
