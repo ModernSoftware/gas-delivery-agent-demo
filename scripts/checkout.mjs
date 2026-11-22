@@ -105,7 +105,7 @@ async function main() {
       async save(record) {
         await mkdir('artifacts', { recursive: true });
         const path = resolve(`artifacts/checkout-${record.args.idempotency_key}.json`);
-        await writeFile(path, JSON.stringify(record, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+        await writeFile(path, JSON.stringify(record, null, 2) + '\n', { flag: 'wx', mode: 0o600, flush: true });
         return path;
       }
     });

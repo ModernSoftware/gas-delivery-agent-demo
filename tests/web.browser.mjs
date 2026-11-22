@@ -25,7 +25,9 @@ function checkpoint(name) {
 }
 
 checkpoint(stage);
-const browser = await chromium.launch({ executablePath: chrome, headless: true, timeout: 15000 });
+// Cold browser startup on a shared CI runner can exceed 15 seconds before any page
+// opens. Keep action/navigation limits at 10 seconds and the outer watchdog at 90.
+const browser = await chromium.launch({ executablePath: chrome, headless: true, timeout: 45000 });
 let context;
 let page;
 try {
