@@ -62,9 +62,11 @@ try {
   assert.match(await chat.locator('#messages').innerText(), /ORD-DEMO-0001/);
   assert.match(await chat.locator('#messages').innerText(), /UYU 1\.100,00/);
   checkpoint('render untrusted text literally');
-  await chat.getByLabel('Tu consulta', { exact: true }).fill('Muestra el texto de prueba.');
+  await chat.getByLabel('Tu consulta', { exact: true }).fill('<img src=x onerror="window.injected=true"> texto literal');
   await submit(() => chat.getByLabel('Tu consulta', { exact: true }).press('Enter'));
   await chat.getByText(/<img src=x onerror=/).waitFor();
+  await chat.getByText(/No obtuve datos verificados/).waitFor();
+  assert.doesNotMatch(await chat.locator('.message.assistant').last().innerText(), /<img/);
   assert.equal(await chat.locator('#messages img').count(), 0);
   const frame = page.frames().find(item => item.url().endsWith('/chat'));
   assert.equal(await frame.evaluate(() => window.injected), undefined);

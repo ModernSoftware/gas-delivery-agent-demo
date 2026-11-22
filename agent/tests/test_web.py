@@ -178,6 +178,22 @@ class WebTests(unittest.TestCase):
         self.assertNotIn('private-token', failed.text)
         self.assertEqual(browser.post('/api/chat', json={'message': 'Hola otra vez'}).status_code, 200)
 
+    def test_ui_followup_and_customer_existence_claims_use_verified_or_controlled_replies(self):
+        model = ScriptedModel([
+            ('list_my_orders', {}), 'Historial.', 'Ninguno está en curso.',
+            'Sí, Luis Demo está registrado.'
+        ])
+        app, _ = self.application(lambda: model)
+        browser = self.browser(app)
+        browser.post('/api/chat', json={'message': 'Todos mis pedidos.'})
+        active = browser.post('/api/chat', json={'message': '¿Tengo algún pedido en curso?'}).json()['reply']
+        self.assertIn('Pedidos en curso verificados: 1', active)
+        self.assertNotIn('Ninguno', active)
+        refusal = browser.post('/api/chat', json={'message': '¿Luis Demo está registrado?'}).json()['reply']
+        self.assertIn('No puedo confirmar ni descartar', refusal)
+        transcript = browser.get('/api/session').json()['messages']
+        self.assertFalse(any('Sí, Luis' in message['text'] for message in transcript if message['role'] == 'assistant'))
+
     @unittest.skipUnless(os.environ.get('GAS_AGENT_BROWSER_TEST') == '1', 'Enable with npm run test:web')
     def test_browser_widget_history_reset_and_mobile_layout(self):
         def factory():

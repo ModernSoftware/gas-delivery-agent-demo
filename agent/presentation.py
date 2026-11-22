@@ -11,6 +11,7 @@ STATUSES = {
     'confirmed': 'Confirmado', 'assigned': 'Repartidor simulado asignado',
     'out_for_delivery': 'En reparto', 'delivered': 'Entregado', 'cancelled': 'Cancelado'
 }
+ACTIVE_STATUSES = frozenset({'confirmed', 'assigned', 'out_for_delivery'})
 BUSINESS_ERRORS = {
     'ORDER_NOT_FOUND': 'No se encontró ese pedido entre tus pedidos.',
     'ADDRESS_NOT_FOUND': 'No se encontró esa dirección entre tus direcciones guardadas.',
@@ -104,9 +105,27 @@ def order_view(order):
     return '\n'.join(lines)
 
 
-def history_view(data, history):
+def history_view(data, history, active_only=False):
     orders = data['orders']
     complete = data['nextCursor'] is None and not history.get('partial')
+    if active_only:
+        complete = complete and not history.get('from_cursor')
+        complete = complete and all(order['status'] in STATUSES for order in orders)
+        orders = [order for order in orders if order['status'] in ACTIVE_STATUSES]
+        heading = f"Pedidos en curso verificados: {len(orders)}." if complete else (
+            f"Pedidos en curso encontrados en la parte consultada: {len(orders)}."
+        )
+        if not orders:
+            heading = ('No tienes pedidos en curso en el historial completo consultado.' if complete else
+                       'No se encontraron pedidos en curso en la parte consultada; no se puede confirmar que no haya otros.')
+        lines = [heading]
+        lines.extend(f"- {label(order['id'])} · {status(order['status'])} · "
+                     f"{amount(order['totalMinor'], order['currency'])} · {local_time(order['createdAt'])}."
+                     for order in orders)
+        if not complete:
+            lines.append('El historial no está completo o contiene estados no reconocidos; el resultado es parcial.')
+        lines.append(NO_ETA)
+        return '\n'.join(lines)
     scope = 'desde la página solicitada' if history.get('from_cursor') else 'de tus pedidos'
     heading = f"Historial {'completo' if complete else 'parcial'} {scope}: {len(orders)} pedidos."
     lines = [heading]
@@ -118,11 +137,11 @@ def history_view(data, history):
     return '\n'.join(lines)
 
 
-def fact_view(name, data, history):
+def fact_view(name, data, history, active_only=False):
     if name == 'get_order':
         return order_view(data['order'])
     if name == 'list_my_orders':
-        return history_view(data, history)
+        return history_view(data, history, active_only)
     if name == 'list_products':
         lines = ['Catálogo consultado (precios en UYU):']
         for product in data['products']:
@@ -149,7 +168,7 @@ def fact_view(name, data, history):
     raise ValueError('Unknown view')
 
 
-def render_facts(records):
+def render_facts(records, *, active_only=False, customer=None):
     """Only this question's tool evidence is eligible for a factual response."""
     if not records:
         return None
@@ -169,9 +188,12 @@ def render_facts(records):
             continue
         try:
             history = record.get('history', {'from_cursor': bool(record.get('arguments', {}).get('cursor'))})
-            part = fact_view(name, data, history)
+            part = fact_view(name, data, history, active_only)
         except (KeyError, TypeError, ValueError, OverflowError):
             part = 'La herramienta devolvió datos que no se pudieron presentar de forma fiable.'
         if part not in parts:
             parts.append(part)
+    if customer is not None and any(r['name'] != 'list_products' for r in records):
+        parts.insert(0, f"Cliente seleccionado: {label(customer['displayName'])} · {label(customer['customerNumber'])}. "
+                     'Estas consultas solo corresponden a este cliente.')
     return '\n\n'.join(parts + [NOTICE])

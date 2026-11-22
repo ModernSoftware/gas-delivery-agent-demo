@@ -5,6 +5,26 @@ import re
 from datetime import timedelta
 
 
+def ensure_history_start(client, records, budget, cancel):
+    """Refresh own history when an active-order question has no first page this turn."""
+    if any(r['name'] == 'list_my_orders' and not r['arguments'].get('cursor') for r in records):
+        return records
+    if cancel.is_set() or budget.calls >= budget.maximum:
+        budget.blocked = True
+        return records
+    budget.calls += 1
+    arguments = {'limit': 5}
+    try:
+        result = client.call_tool_sync(
+            f'history-start-{budget.calls}', 'list_my_orders', arguments,
+            read_timeout_seconds=timedelta(seconds=30), cancel_signal=cancel
+        )
+    except Exception:
+        result = {'status': 'error', 'content': []}
+    budget.observe('list_my_orders', arguments, result, origin='history')
+    return records + [{'name': 'list_my_orders', 'arguments': arguments, 'result': result}]
+
+
 def complete_history(client, records, budget, cancel):
     candidates = [r for r in records if r['name'] == 'list_my_orders']
     successes = [r for r in candidates if r['result'].get('status') == 'success']

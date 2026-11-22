@@ -13,8 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from client import ToolBudget
 from diagnostics import error_category
-from history import complete_history
-from presentation import amount, local_time, render_facts, without_thinking
+from answer_policy import no_evidence_reply, wants_active_orders
+from history import complete_history, ensure_history_start
+from presentation import amount, history_view, local_time, render_facts, without_thinking
 
 
 def page(ids, cursor):
@@ -28,6 +29,33 @@ def record(result, arguments=None):
 
 
 class PresentationTests(unittest.TestCase):
+    def test_active_statuses_and_absence_require_complete_known_history(self):
+        def order(state):
+            return {'id': state, 'status': state, 'totalMinor': 100, 'currency': 'UYU',
+                    'createdAt': '2026-11-17T10:00:00Z'}
+        data = {'orders': [order(s) for s in ['confirmed', 'assigned', 'out_for_delivery', 'delivered', 'cancelled']],
+                'nextCursor': None}
+        answer = history_view(data, {}, active_only=True)
+        self.assertIn('verificados: 3', answer)
+        self.assertNotIn('Entregado', answer)
+        self.assertNotIn('Cancelado', answer)
+        data['orders'] = [order('delivered'), order('cancelled')]
+        self.assertIn('No tienes pedidos en curso', history_view(data, {}, active_only=True))
+        for history in [{'partial': True}, {'from_cursor': True}]:
+            answer = history_view(data, history, active_only=True)
+            self.assertNotIn('No tienes pedidos', answer)
+            self.assertIn('no se puede confirmar', answer)
+        data['orders'] = [order('unknown')]
+        self.assertNotIn('No tienes pedidos', history_view(data, {}, active_only=True))
+
+    def test_active_view_selection_never_controls_no_evidence_safety(self):
+        for question in ['¿Tengo algún pedido en curso?', 'Mis pedidos activos', '¿Tengo pedidos pendientes?']:
+            self.assertTrue(wants_active_orders(question))
+        for question in ['Hola', 'Todos mis pedidos', '¿Luis está registrado?', '¿Y lo anterior?']:
+            self.assertFalse(wants_active_orders(question))
+        # Even a greeting followed by an unsupported question uses the safe fallback.
+        self.assertIn('No obtuve datos verificados', no_evidence_reply('Hola, ¿Luis está registrado?'))
+
     def test_thinking_blocks_multiline_multiple_nested_and_unfinished(self):
         samples = [
             ('<thinking>private\ntext</thinking>Hola.', 'Hola.'),
@@ -93,6 +121,23 @@ class PresentationTests(unittest.TestCase):
 
 
 class HistoryTests(unittest.TestCase):
+    def test_active_refresh_respects_budget_cancellation_and_redacts_transport_errors(self):
+        client = Mock()
+        cancel = threading.Event()
+        for maximum, cancelled in [(0, False), (8, True)]:
+            cancel.set() if cancelled else cancel.clear()
+            budget = ToolBudget(maximum)
+            self.assertEqual(ensure_history_start(client, [], budget, cancel), [])
+            self.assertTrue(budget.blocked)
+            client.call_tool_sync.assert_not_called()
+        cancel.clear()
+        client.call_tool_sync.side_effect = RuntimeError('private-connection-payload')
+        budget = ToolBudget()
+        records = ensure_history_start(client, [], budget, cancel)
+        self.assertEqual(budget.calls, 1)
+        self.assertEqual(records[0]['result']['status'], 'error')
+        self.assertNotIn('private-', render_facts(records))
+
     def run_chain(self, pages, maximum=8, cancel=None, arguments=None):
         client = Mock()
         client.call_tool_sync.side_effect = pages[1:]

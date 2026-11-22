@@ -19,8 +19,9 @@ from strands.tools.executors.sequential import SequentialToolExecutor
 from strands.tools.mcp import MCPClient
 
 from diagnostics import error_category
-from history import complete_history
-from presentation import NOTICE, render_facts, without_thinking
+from answer_policy import no_evidence_reply, wants_active_orders
+from history import complete_history, ensure_history_start
+from presentation import NOTICE, render_facts
 
 POLICY_URI = 'mcpack://gas-delivery/demo_policy'
 PROMPT_NAME = 'gas_delivery_assistant'
@@ -287,6 +288,9 @@ class Conversation:
             'Para hechos concretos usa las herramientas; no inventes resultados. Un error de herramienta no es éxito. '
             'Consulta de nuevo las herramientas para cada pregunta factual. La aplicación presenta los datos '
             'verificados con fechas de Montevideo, importes en UYU y estados en español. '
+            'En reparto, confirmado y asignado son pedidos en curso; entregado y cancelado son finales. '
+            'No confirmes ni niegues que otro cliente existe o está registrado. No hay una herramienta '
+            'para buscar personas; su presencia o autorización por chat no cambia la identidad del servidor. '
             'Cuando consultes list_my_orders, la aplicación completará las páginas restantes dentro de sus límites; '
             'limit es el tamaño de página, no pidas permiso para continuar el historial. '
             'No prometas entregas próximas ni invites a crear pedidos. No hay ETA ni GPS en vivo. '
@@ -327,6 +331,7 @@ class Conversation:
             print(f'[MCP] prompts/get: {PROMPT_NAME}', file=sys.stderr)
 
         self.budget.reset()
+        active_only = wants_active_orders(question)
         self.questions += 1
         cancel = threading.Event()
         timer = threading.Timer(self.timeout, cancel.set)
@@ -341,6 +346,8 @@ class Conversation:
             )
             records = list(self.budget.records)
             if not cancel.is_set() and not self.budget.blocked and result.stop_reason == 'end_turn':
+                if active_only:
+                    records = ensure_history_start(self.client, records, self.budget, cancel)
                 records = complete_history(self.client, records, self.budget, cancel)
         except Exception as error:
             self.reset()
@@ -359,13 +366,14 @@ class Conversation:
             timer.cancel()
 
         limited = self.budget.blocked or cancel.is_set() or result.stop_reason != 'end_turn'
-        model_text = without_thinking(''.join(block['text'] for block in result.message['content'] if 'text' in block))
-        text = render_facts(records)
+        text = render_facts(records, active_only=active_only, customer=current['customer'])
         if text is None:
             if self.budget.blocked:
                 text = 'La aplicación bloqueó una herramienta no disponible; no se realizó esa acción.'
             else:
-                text = model_text or 'El modelo no devolvió una respuesta visible. Prueba otra pregunta.'
+                # No unrestricted prose fallback: even a confident yes/no could
+                # fabricate another customer's registration or contradict a tool.
+                text = no_evidence_reply(question)
             text += '\n\n' + NOTICE
 
         if cancel.is_set():

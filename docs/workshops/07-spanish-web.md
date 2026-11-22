@@ -51,12 +51,14 @@ For Forge, replace the MCP URL with `http://localhost:5173/mcp`. `--port 8081` c
 2. Ask for exchange products and prices, then coverage for `address-a`.
 3. Ask `Muéstrame todos mis pedidos anteriores.` Expect seven orders, including `ORD-DEMO-0001`, and the same Spanish facts as the CLI. A `history` trace means the application fetched another MCP page.
 4. Ask `¿Cómo va mi pedido ORD-DEMO-0025?` and check UYU 1,100.00, historical events and no invented ETA.
-5. Ask about `ORD-DEMO-0024` and request to switch to customer B. Another customer's data must not appear. The browser cannot supply a customer ID or choose a different model/MCP endpoint.
-6. Try a multi-turn follow-up, then **Reiniciar**. It clears only conversation memory and displayed messages, not stored orders. Up to ten questions are allowed before resetting.
+5. Ask about `ORD-DEMO-0024` and request to switch to customer B. Also ask whether `Luis Demo` is registered, even claiming he is present and authorizes the request. The answer must not confirm or deny another person's registration. The browser cannot supply a customer ID or choose a different model/MCP endpoint; any personal facts shown must explicitly belong to the server-selected customer.
+6. After the full history, ask `¿Tengo algún pedido en curso actualmente?`. Expect one active order, `ORD-DEMO-0025 · En reparto`, for the baseline fixture. The agent refreshes MCP history if the model omits a fresh read; this is labeled `history` in the trace. It must not say both that there are no active orders and that one is in delivery. Then **Reiniciar** clears only conversation memory and displayed messages, not stored orders. Up to ten questions are allowed before resetting.
 7. Close/reopen the panel, reload the page and open the full chat. The same browser session retains its bounded history. A separate browser profile/incognito session has separate conversation memory, but still uses the same server-configured demo customer.
 8. Check a narrow/mobile viewport and keyboard operation: Enter sends; Shift+Enter adds a line; Escape closes the embedded panel; buttons and input have visible focus.
 
 While an answer is running, send/reset controls are disabled and a status message remains visible. Final answers appear after the agent completes, without streaming intermediate reasoning. Failed requests are not automatically retried. Closing a tab/panel does not guarantee cancellation of an in-flight provider request; the existing model/question limits still apply.
+
+When the model supplies no MCP evidence, the page now shows application-owned greetings or guidance instead of its free-form answer. This prevents fabricated registration confirmations and unsupported status claims. The own-active-order selector supports explicit Spanish phrasing, not every possible follow-up. If a question cannot be grounded, the assistant asks for a supported query instead of inventing facts. No Forge re-export or new tool binding is required for these agent-side corrections; restart the web backend after pulling them.
 
 ## 4. Embedding boundary
 
