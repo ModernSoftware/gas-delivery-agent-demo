@@ -55,7 +55,9 @@ button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 3px sol
 .composer-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
 .composer-bottom span { font-size: .75rem; color: #526574; }
 .cost { font-size: .8rem; color: #526574; margin: 8px 0 0; }
-.checkout-card { background: #f4faf7; border: 1px solid #96bdb0; border-radius: 10px; padding: 14px; margin-top: 10px; max-height: 38dvh; overflow-y: auto; flex-shrink: 0; overflow-wrap: anywhere; }
+.checkout-card { background: #f4faf7; border: 1px solid #96bdb0; border-radius: 10px; padding: 14px; margin-top: 10px; max-height: 55dvh; min-height: 300px; display: flex; flex-direction: column; flex-shrink: 0; overflow-wrap: anywhere; }
+.checkout-card > :not(#checkout-details) { flex-shrink: 0; }
+#checkout-details { min-height: 45px; overflow-y: auto; border-bottom: 1px solid #c9ded7; padding-bottom: 6px; }
 .checkout-card h2 { font-size: 1.1rem; margin: 0 0 8px; }
 .checkout-card p { margin: 6px 0; font-size: .9rem; }
 .checkout-card .quote-total { font-weight: 750; font-size: 1.15rem; }

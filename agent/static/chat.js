@@ -109,6 +109,7 @@ form.addEventListener('submit', async event => {
   if (!ready || busy || !question.value.trim())
     return;
   const text = question.value.trim();
+  const previousReview = checkout?.reviewId;
   busy = true;
   controls();
   addMessage('user', text);
@@ -124,7 +125,10 @@ form.addEventListener('submit', async event => {
   } finally {
     busy = false;
     controls();
-    if (ready)
+    if (ready && checkout && checkout.reviewId !== previousReview) {
+      card.focus({ preventScroll: true });
+      card.scrollIntoView({ block: 'center' });
+    } else if (ready)
       question.focus();
   }
 });
@@ -186,9 +190,13 @@ function renderCheckout(value) {
   for (const item of q.items)
     line(`${item.quantity} × ${item.productName} [${item.sku}]: ${money(item.lineTotalMinor)}.`);
   line(`Productos: ${money(q.subtotalMinor)} · envío: ${money(q.deliveryFeeMinor)}.`);
-  line(`Total: ${money(q.totalMinor)}`, 'quote-total');
   line('Pago en efectivo al entregar. No se cobra dinero en línea.');
   line(`Vence: ${new Date(q.expiresAt).toLocaleString('es-UY', { timeZone: 'America/Montevideo' })} (Montevideo, reloj real).`);
+  document.querySelector('#checkout-total').textContent = `Total: ${money(q.totalMinor)}`;
+  const receipt = document.querySelector('#checkout-receipt');
+  receipt.hidden = checkout.state !== 'done';
+  receipt.textContent = checkout.state === 'done'
+    ? `Pedido ${checkout.receipt.id} · seguimiento ${checkout.receipt.trackingNumber}.` : '';
   const title = document.querySelector('#checkout-title');
   title.textContent = checkout.state === 'done' ? 'Pedido ficticio registrado' : 'Revisa tu cotización';
   confirmOrder.hidden = !['quoted', 'expired', 'submitted'].includes(checkout.state);
@@ -196,7 +204,6 @@ function renderCheckout(value) {
   confirmOrder.textContent = checkout.state === 'submitted' ? 'Recuperar solicitud confirmada' : 'Confirmar pedido ficticio';
   const status = document.querySelector('#checkout-status');
   if (checkout.state === 'done') {
-    line(`Pedido ${checkout.receipt.id} · seguimiento ${checkout.receipt.trackingNumber}.`);
     status.textContent = 'Solicitud registrada. Consulta el historial para ver su estado actual. No hay ETA ni GPS en vivo.';
   } else if (checkout.state === 'submitted') {
     status.textContent = 'El resultado aún no está confirmado. Recupera la misma solicitud antes de iniciar otra compra; se reutilizará su clave original.'
@@ -204,7 +211,7 @@ function renderCheckout(value) {
   } else if (checkout.state === 'rejected') {
     status.textContent = checkout.error || 'No se pudo crear el pedido. Solicita una nueva cotización.';
   } else {
-    status.textContent = quoteExpired() ? 'La cotización venció. Solicita una nueva.' : 'Revisa productos, cantidades, dirección y total antes de confirmar. Todavía no se reservó stock.';
+    status.textContent = quoteExpired() ? 'La cotización venció. Solicita una nueva.' : 'Revisa los detalles y el total antes de confirmar. Todavía no se reservó stock.';
   }
   controls();
 }
@@ -216,6 +223,7 @@ async function checkoutAction(action) {
   try {
     const data = await api(`/api/checkout/${action}`, { reviewId: checkout.reviewId });
     renderCheckout(data.checkout);
+    if (checkout) card.scrollIntoView({ block: 'center' });
     status.textContent = action === 'discard' ? 'Cotización descartada. No se creó ningún pedido.' : 'Resultado de la solicitud actualizado.';
   } catch (error) {
     if (error.checkout) renderCheckout(error.checkout);

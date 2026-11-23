@@ -46,7 +46,12 @@ try {
   const quoted = await post('/api/chat', () => chat.getByRole('button', { name: 'Enviar', exact: true }).click());
   assert.equal(quoted.checkout.state, 'quoted');
   await chat.getByRole('heading', { name: 'Revisa tu cotización' }).waitFor();
-  assert.match(await chat.locator('#checkout-details').innerText(), /1\.100,00/);
+  assert.match(await chat.locator('#checkout-total').innerText(), /1\.100,00/);
+  assert.equal(await chat.locator('#confirm-order').evaluate(button => {
+    const b = button.getBoundingClientRect();
+    const card = document.querySelector('#checkout').getBoundingClientRect();
+    return b.top >= card.top && b.bottom <= card.bottom && b.top >= 0 && b.bottom <= innerHeight;
+  }), true, 'Confirmation must be visible without scrolling quote details');
   assert.doesNotMatch(await chat.locator('#messages').innerText(), /Pedido inventado/);
   await snapshot('desktop-quote.png');
   checkpoint('chat approval is not checkout authorization');
@@ -65,7 +70,12 @@ try {
   assert.equal(confirmed.checkout.state, 'done');
   await page.getByRole('heading', { name: 'Pedido ficticio registrado' }).waitFor();
   const id = confirmed.checkout.receipt.id;
-  assert.match(await page.locator('#checkout-details').innerText(), new RegExp(id));
+  assert.match(await page.locator('#checkout-receipt').innerText(), new RegExp(id));
+  assert.equal(await page.locator('#checkout-receipt').evaluate(receipt => {
+    const r = receipt.getBoundingClientRect();
+    const card = document.querySelector('#checkout').getBoundingClientRect();
+    return r.top >= card.top && r.bottom <= card.bottom;
+  }), true, 'Receipt must stay outside the scrolling details');
   assert.equal(await page.getByRole('button', { name: 'Confirmar pedido ficticio', exact: true }).isVisible(), false);
   await page.reload();
   await page.getByRole('heading', { name: 'Pedido ficticio registrado' }).waitFor();

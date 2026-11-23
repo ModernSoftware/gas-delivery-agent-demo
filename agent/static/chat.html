@@ -15,9 +15,11 @@
     </header>
     <p id="chat-notice" class="chat-notice">Solo consultas con datos ficticios. La identidad la selecciona el servidor; escribir otro número de cliente no la cambia.</p>
     <section id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversación"></section>
-    <section id="checkout" class="checkout-card" aria-labelledby="checkout-title" hidden>
+    <section id="checkout" class="checkout-card" aria-labelledby="checkout-title" tabindex="-1" hidden>
       <h2 id="checkout-title">Revisa tu cotización</h2>
       <div id="checkout-details"></div>
+      <p id="checkout-total" class="quote-total"></p>
+      <p id="checkout-receipt" hidden></p>
       <p id="checkout-status" role="status"></p>
       <div class="checkout-actions">
         <button id="confirm-order" class="primary" type="button">Confirmar pedido ficticio</button>
