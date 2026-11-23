@@ -995,6 +995,262 @@
       },
       "id": "bcf74e71-9ffe-4f7b-85ed-03a64feb6985",
       "schemaHash": "f6b0deb0397bda3d95e33147df5baa425cfcd813a6ab1a9ddd9ce9d0cbe6d602"
+    },
+    {
+      "name": "quote-one-exchange",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "quote_order",
+      "arguments": {
+        "address_id": "address-a",
+        "items": [
+          {
+            "sku": "EX-ACERO-13",
+            "quantity": 1
+          }
+        ]
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent/quote/totalMinor",
+            "value": 110000
+          },
+          {
+            "path": "/structuredContent/quote/currency",
+            "value": "UYU"
+          }
+        ]
+      },
+      "id": "b605dd1b-a314-4550-9e13-0b5105025ae2",
+      "schemaHash": "ba50cb31d9f6ccb3a8642ad152faee38e4e57e9d9d49a72fa6fde1f994731b1a"
+    },
+    {
+      "name": "quote-quantity-two",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "quote_order",
+      "arguments": {
+        "address_id": "address-a",
+        "items": [
+          {
+            "sku": "EX-ACERO-13",
+            "quantity": 2
+          }
+        ]
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent/quote/subtotalMinor",
+            "value": 190000
+          },
+          {
+            "path": "/structuredContent/quote/totalMinor",
+            "value": 205000
+          }
+        ]
+      },
+      "id": "851ca729-43af-463b-b59b-a441e906967e",
+      "schemaHash": "ba50cb31d9f6ccb3a8642ad152faee38e4e57e9d9d49a72fa6fde1f994731b1a"
+    },
+    {
+      "name": "quote-increased-delivery-fee",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "quote_order",
+      "arguments": {
+        "address_id": "address-a-zone-b",
+        "items": [
+          {
+            "sku": "EX-ACERO-13",
+            "quantity": 1
+          }
+        ]
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent/quote/deliveryFeeMinor",
+            "value": 20000
+          }
+        ]
+      },
+      "id": "593b5e25-c3aa-430b-9c2a-4dcfac086484",
+      "schemaHash": "ba50cb31d9f6ccb3a8642ad152faee38e4e57e9d9d49a72fa6fde1f994731b1a"
+    },
+    {
+      "name": "quote-boundary",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "quote_order",
+      "arguments": {
+        "address_id": "address-a-boundary",
+        "items": [
+          {
+            "sku": "EX-ACERO-13",
+            "quantity": 1
+          }
+        ]
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent/quote/zone/id",
+            "value": "zone-a"
+          }
+        ]
+      },
+      "id": "3e99be55-4886-4c05-8ec5-c1add16680e7",
+      "schemaHash": "ba50cb31d9f6ccb3a8642ad152faee38e4e57e9d9d49a72fa6fde1f994731b1a"
+    },
+    {
+      "name": "quote-address-b",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "quote_order",
+      "arguments": {
+        "address_id": "address-b",
+        "items": [
+          {
+            "sku": "EX-ACERO-13",
+            "quantity": 1
+          }
+        ]
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "ADDRESS_NOT_FOUND"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "No se encontró esa dirección entre tus direcciones guardadas."
+          }
+        ]
+      },
+      "id": "25914cb8-0744-46d9-a6b7-c692c377c28c",
+      "schemaHash": "ba50cb31d9f6ccb3a8642ad152faee38e4e57e9d9d49a72fa6fde1f994731b1a"
+    },
+    {
+      "name": "quote-address-missing",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "quote_order",
+      "arguments": {
+        "items": [
+          {
+            "sku": "EX-ACERO-13",
+            "quantity": 1
+          }
+        ]
+      },
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/address_id"
+      },
+      "id": "c6ad3919-9d12-4dcd-9c25-164643844dad",
+      "schemaHash": "ba50cb31d9f6ccb3a8642ad152faee38e4e57e9d9d49a72fa6fde1f994731b1a"
+    },
+    {
+      "name": "quote-address-a-outside",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "quote_order",
+      "arguments": {
+        "address_id": "address-a-outside",
+        "items": [
+          {
+            "sku": "EX-ACERO-13",
+            "quantity": 1
+          }
+        ]
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "OUTSIDE_SERVICE_AREA"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "La dirección está fuera de las zonas de entrega de demostración."
+          }
+        ]
+      },
+      "id": "0d1a73dc-7540-499b-b537-2e198db356bf",
+      "schemaHash": "ba50cb31d9f6ccb3a8642ad152faee38e4e57e9d9d49a72fa6fde1f994731b1a"
+    },
+    {
+      "name": "quote-duplicated-sku",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "quote_order",
+      "arguments": {
+        "address_id": "address-a-outside",
+        "items": [
+          {
+            "sku": "EX-ACERO-13",
+            "quantity": 1
+          },
+          {
+            "sku": "EX-ACERO-13",
+            "quantity": 2
+          }
+        ]
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "INVALID_INPUT"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "Revisa los campos, productos y cantidades de la solicitud."
+          }
+        ]
+      },
+      "id": "1e40d2ac-f155-4e79-9c2c-dc9fb90a323c",
+      "schemaHash": "ba50cb31d9f6ccb3a8642ad152faee38e4e57e9d9d49a72fa6fde1f994731b1a"
+    },
+    {
+      "name": "quote-invalid-sku",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "quote_order",
+      "arguments": {
+        "address_id": "address-a",
+        "items": [
+          {
+            "sku": "MISSING",
+            "quantity": 1
+          }
+        ]
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "PRODUCT_UNAVAILABLE"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "Uno de los productos no está disponible."
+          }
+        ]
+      },
+      "id": "c6e0ea5c-3333-4977-b199-1725985d8ac3",
+      "schemaHash": "ba50cb31d9f6ccb3a8642ad152faee38e4e57e9d9d49a72fa6fde1f994731b1a"
     }
   ]
 }

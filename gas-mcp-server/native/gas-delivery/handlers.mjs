@@ -1,5 +1,6 @@
 import pg from 'pg';
 import { createCustomerService } from './services/customer-service.mjs';
+import { createOrderService } from './services/order-service.mjs';
 
 const { Pool } = pg;
 
@@ -32,8 +33,19 @@ export function createWorker(context) {
   const localActor = Object.freeze({ customerId });
   const customerService = createCustomerService(pool);
 
+  const orderService = createOrderService(pool, {
+    secret: process.env.CHECKOUT_SECRET,
+    python: process.env.CHECKOUT_PYTHON
+  });
+
   return {
     tools: {
+      async quote_order(args, call) {
+        return orderService.quoteOrder(localActor, args, call);
+      },
+      async create_order(args, call) {
+        return orderService.createOrder(localActor, args, call);
+      },
       async ["get_order"](args, call) {
         return customerService.getOrder(localActor, args, call);
       },
