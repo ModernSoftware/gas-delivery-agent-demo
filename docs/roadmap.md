@@ -1,12 +1,14 @@
 # Roadmap and backlog
 
-Updated 22 November 2026 to reflect the agreed local-first and hands-on Forge workflow. This supersedes the initial identity-first planning archive. Stages below are planning groups; GitHub Issues are the work tracker.
+Updated 23 November 2026 to reflect the agreed local-first and hands-on Forge workflow. This supersedes the initial identity-first planning archive. Stages below are planning groups; GitHub Issues are the work tracker.
 
 PR #12 is merged: the foundation, five Node/Python tools, policy resource and Spanish prompt are implemented. Diego authored their bindings through Forge; all 30 named tool cases have the expected assertions. PR #13 adds Spanish fact views, bounded complete history, thinking-block filtering and sanitized diagnostics. The follow-up Nova/standalone rehearsal passed the supplied scenarios. [Export evidence](evidence/2026-11-20-standalone-rehearsal.md) records the archive hash, clean installation, matching verifier reports and the initial database startup failure.
 
 PR #14 is merged. Diego's follow-up confirmed the own-active-order and third-party-registration boundaries for the supplied prompts. “En progreso” exposed one missing Spanish synonym; Workshop 8 adds it with a real-MCP regression test. The controlled fallback for unsupported complaints remains a presentation refinement; complaints are not implemented.
 
-[Workshop 8](workshops/08-quote-order.md) supplies quote/order services, schema migration, manual Forge tool contracts, a trusted local confirmation CLI and independent persistence/race/rollback checks. Diego still authors and rehearses the two bindings in Forge. The next increment connects the verified quote flow to the agent and a web confirmation card, updating capability guidance at the same time. Until then, chat retains its five read-only tools.
+[Workshop 8](workshops/08-quote-order.md) is accepted at `1b646de03582e3785dedfea6860d21366db33512`: Diego authored both write bindings and nine quote cases, rehearsed explicit CLI confirmation and same-order retry, and supplied command/PgAdmin evidence. [Review details](evidence/2026-11-23-checkout-rehearsal.md) distinguish missing-field validation from unknown-address business rejection.
+
+[Workshop 9](workshops/09-agent-checkout.md) connects `quote_order` to Strands and adds a Spanish review card. `create_order` stays in a separate trusted application client; button confirmation is persisted before mutation and unknown outcomes reuse the same request across backend restart. The default CLI/web remain read-only. Live Nova/Windows rehearsal and a fresh standalone export are pending. PR #15 remains the Workshop 8 merge boundary; Workshop 9 is stacked on that branch. Next is deterministic dispatch/status simulation (#7), followed by the mandatory identity milestone and AWS rehearsal.
 
 Forge's dependency audit follow-up is tracked in [Forge #43](https://github.com/ModernSoftware/modern-mcp-forge/issues/43), separately from the current gas feature work and before a new Forge release. Public AWS hosting still requires trusted JWT identity propagation in MCPack (#8); that mandatory product work cannot be postponed until after public deployment.
 
@@ -39,3 +41,8 @@ Forge's dependency audit follow-up is tracked in [Forge #43](https://github.com/
 ## Later testing framework idea
 
 First use ordinary integration tests that call tools and independently inspect the database. A future verification MCP server could expose narrow test-only assertions to an agent. Its code/bindings/credentials must be excluded from deployed artifacts; hiding tools from discovery is not a sufficient boundary. This framework is not a dependency of the demo.
+
+
+## Deep-frozen Forge enhancement
+
+[Forge #44](https://github.com/ModernSoftware/modern-mcp-forge/issues/44) records prerequisite tool calls and optional future code/API setup hooks for named tests, inspired by expiring quote IDs. This is not scheduled or required for the gas demo. Dynamic integration tests supply fresh quotes today; no live approval credential is committed as a fixture.

@@ -17,7 +17,12 @@ BUSINESS_ERRORS = {
     'ADDRESS_NOT_FOUND': 'No se encontró esa dirección entre tus direcciones guardadas.',
     'INVALID_CURSOR': 'La página solicitada no está disponible para tus pedidos.',
     'CUSTOMER_NOT_FOUND': 'No se encontró el cliente configurado.',
-    'CUSTOMER_DISABLED': 'La cuenta está deshabilitada para consultar pedidos.'
+    'CUSTOMER_DISABLED': 'La cuenta está deshabilitada para consultar pedidos.',
+    'CUSTOMER_UNAVAILABLE': 'La cuenta no está aprobada para cotizar o crear pedidos.',
+    'PRODUCT_UNAVAILABLE': 'Uno de los productos no está disponible. Consulta el catálogo actualizado.',
+    'INSUFFICIENT_STOCK': 'No hay existencias suficientes para esa cantidad.',
+    'OUTSIDE_SERVICE_AREA': 'La dirección está fuera de la cobertura de demostración.',
+    'INVALID_INPUT': 'Revisa la dirección, los productos y las cantidades de la solicitud.'
 }
 
 

@@ -49,3 +49,10 @@ No cloud infrastructure, JWT verifier, delivery simulator or website is implemen
 `agent/web.py` serves a buildless provider landing page, an iframe-compatible `/chat` and same-origin JSON endpoints. Browser requests carry a session cookie and CSRF header, never a model credential, MCP URL or customer ID. The backend shares the local MCP transport but gives each browser session its own Strands Conversation/model instance and transcript. Synchronous agent work runs off the HTTP event loop, with per-session exclusion and a two-question global concurrency cap. Sessions/history are bounded and ephemeral.
 
 The web listener is fixed to localhost. Host/Origin checks, same-origin framing, request-size limits and plain-text answer rendering constrain this local lab; they are not authentication. All browser sessions still act as the single server-configured demo customer. Customer changes require restarting the web backend. Public deployment and cross-origin embedding wait for trusted identity, login and an explicit deployment design.
+
+
+## Optional local web checkout (Workshop 9)
+
+`agent/web.py --checkout` exposes `quote_order` alongside the five read tools to Strands. A separate application MCP client invokes `create_order` only after the same-origin, CSRF-protected confirmation route receives the current session's opaque review ID. Neither browser nor model supplies identity, money, retry keys or signatures. Structured quotes and receipts determine visible Spanish output.
+
+Before mutation, `agent/checkout.py` commits a signed request to ignored local SQLite storage. Unknown outcomes retain that request and block replacement/reset; explicit recovery reuses it, including after backend restart with the same browser cookie, customer, endpoint and journal. PostgreSQL idempotency remains authoritative. A later recovery error cannot prove that an earlier lost response did not commit, so it does not release the unresolved guard. This is a local lab capability boundary, not authentication for public deployment. Default CLI/web remain read-only; policy version 2 describes available server capabilities and application-only confirmation.

@@ -19,3 +19,5 @@ artifacts/
 *.log
 .DS_Store
 .mcpack-test-*.json
+
+.mcpack-test-*/

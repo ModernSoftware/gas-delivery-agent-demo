@@ -4,6 +4,8 @@ import argparse
 import copy
 import json
 import logging
+import os
+from contextlib import ExitStack
 from pathlib import Path
 import secrets
 import sys
@@ -20,6 +22,7 @@ import uvicorn
 
 from client import Conversation, DemoError, MAX_MESSAGES, MAX_QUESTION_CHARS, connect, preflight
 from main import build_model, timeout_seconds
+from checkout import Checkout
 
 STATIC = Path(__file__).with_name('static')
 COOKIE = 'gas_demo_session'
@@ -29,7 +32,8 @@ MAX_BODY_BYTES = 8192
 
 
 class Session:
-    def __init__(self, now):
+    def __init__(self, now, token):
+        self.owner = Checkout.owner(token)
         self.csrf = secrets.token_urlsafe(32)
         self.touched = now
         self.lock = threading.Lock()
@@ -42,6 +46,7 @@ class SessionStore:
         self.clock = clock
         self.lock = threading.Lock()
         self.sessions = {}
+        self.restore = None
 
     def get(self, token, create=False):
         with self.lock:
@@ -54,8 +59,9 @@ class SessionStore:
             if session is None and create:
                 if len(self.sessions) >= MAX_SESSIONS:
                     raise HTTPException(429, 'Hay demasiadas sesiones abiertas. Cierra las otras y espera unos minutos.')
-                token = secrets.token_urlsafe(32)
-                session = self.sessions[token] = Session(now)
+                if not self.restore or not self.restore(token):
+                    token = secrets.token_urlsafe(32)
+                session = self.sessions[token] = Session(now, token)
             if session is None:
                 raise HTTPException(401, 'La sesión venció. Recarga la página para comenzar de nuevo.')
 
@@ -123,8 +129,9 @@ async def body_json(request, expected):
 
 
 def create_app(client, context, model_factory, *, port=8080, provider='ollama', timeout=90, trace=False,
-               store=None):
+               store=None, checkout=None):
     store = store or SessionStore()
+    store.restore = checkout.can_restore if checkout else None
     slots = threading.BoundedSemaphore(2)
 
     def authenticated(request):
@@ -146,7 +153,9 @@ def create_app(client, context, model_factory, *, port=8080, provider='ollama', 
                 'messages': copy.deepcopy(session.transcript),
                 'maxQuestionChars': MAX_QUESTION_CHARS,
                 'maxQuestions': MAX_MESSAGES,
-                'paidInference': provider in {'bedrock', 'anthropic'}
+                'paidInference': provider in {'bedrock', 'anthropic'},
+                'checkoutEnabled': checkout is not None,
+                'checkout': checkout.current(session.owner) if checkout else None
             })
             response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True,
                                 samesite='strict', path='/api')
@@ -158,6 +167,8 @@ def create_app(client, context, model_factory, *, port=8080, provider='ollama', 
         if session.conversation is None:
             session.conversation = Conversation(client, context, model_factory(), trace=trace, timeout=timeout)
         reply = session.conversation.ask(question)
+        if checkout and session.conversation.last_quote is not None:
+            checkout.offer(session.owner, session.conversation.last_quote)
         session.transcript.extend([{'role': 'user', 'text': question}, {'role': 'assistant', 'text': reply}])
         # Conversation may reset itself after a limit; bound the displayed history too.
         session.transcript = session.transcript[-MAX_MESSAGES * 2:]
@@ -176,8 +187,10 @@ def create_app(client, context, model_factory, *, port=8080, provider='ollama', 
             raise HTTPException(429, 'El asistente está ocupado. Inténtalo de nuevo en unos momentos.')
 
         try:
+            if checkout and checkout.unresolved(session.owner):
+                raise DemoError('Recupera primero el resultado de la solicitud confirmada con su botón.')
             reply = await run_in_threadpool(answer, session, question.strip())
-            return JSONResponse({'reply': reply})
+            return JSONResponse({'reply': reply, 'checkout': checkout.current(session.owner) if checkout else None})
         except DemoError as error:
             return JSONResponse({'error': str(error).replace('Usa /reiniciar.', 'Pulsa Reiniciar.')}, status_code=422)
         except Exception:
@@ -195,10 +208,40 @@ def create_app(client, context, model_factory, *, port=8080, provider='ollama', 
         if not session.lock.acquire(blocking=False):
             raise HTTPException(409, 'Espera a que termine la consulta antes de reiniciar.')
         try:
+            if checkout:
+                checkout.discard(session.owner)
             session.conversation = None
             session.transcript.clear()
             return JSONResponse({'reset': True})
+        except DemoError as error:
+            return JSONResponse({'error': str(error)}, status_code=409)
         finally:
+            session.lock.release()
+
+    async def checkout_action(request):
+        session = authenticated(request)
+        if checkout is None:
+            raise HTTPException(404, 'El checkout no está habilitado.')
+        data = await body_json(request, {'reviewId'})
+        review_id = data['reviewId']
+        if not isinstance(review_id, str) or not 1 <= len(review_id) <= 100:
+            raise HTTPException(400, 'La tarjeta no es válida.')
+        if not session.lock.acquire(blocking=False):
+            raise HTTPException(409, 'Espera a que termine la operación en curso.')
+        if not slots.acquire(blocking=False):
+            session.lock.release()
+            raise HTTPException(429, 'El checkout está ocupado. Inténtalo de nuevo.')
+        try:
+            operation = checkout.confirm if request.url.path.endswith('/confirm') else checkout.discard
+            state = await run_in_threadpool(operation, session.owner, review_id)
+            return JSONResponse({'checkout': state})
+        except DemoError as error:
+            return JSONResponse({'error': str(error), 'checkout': checkout.current(session.owner)}, status_code=409)
+        except Exception:
+            return JSONResponse({'error': 'No se pudo completar la operación. Recarga la página y recupera la solicitud confirmada antes de iniciar otra compra.'}, status_code=502)
+        finally:
+            session.touched = store.clock()
+            slots.release()
             session.lock.release()
 
     async def public_file(request):
@@ -213,7 +256,9 @@ def create_app(client, context, model_factory, *, port=8080, provider='ollama', 
     routes = [Route(path, public_file) for path in ['/', '/chat', '/assets/site.css',
                                                    '/assets/chat.js', '/assets/landing.js']]
     routes += [Route('/api/session', bootstrap), Route('/api/chat', chat, methods=['POST']),
-               Route('/api/reset', reset, methods=['POST'])]
+               Route('/api/reset', reset, methods=['POST']),
+               Route('/api/checkout/confirm', checkout_action, methods=['POST']),
+               Route('/api/checkout/discard', checkout_action, methods=['POST'])]
     app = Starlette(routes=routes, exception_handlers={HTTPException: http_error}, max_body_size=MAX_BODY_BYTES)
     return LocalBoundary(app, port)
 
@@ -239,6 +284,8 @@ def main(argv=None):
     parser.add_argument('--question-timeout', type=timeout_seconds, default=90)
     parser.add_argument('--model-timeout', type=timeout_seconds, default=60)
     parser.add_argument('--trace', action='store_true')
+    parser.add_argument('--checkout', action='store_true', help='Habilita cotizaciones y confirmación explícita local.')
+    parser.add_argument('--checkout-db', default='local-data/web-checkout.sqlite3')
     args = parser.parse_args(argv)
     logging.disable(logging.CRITICAL)
 
@@ -257,12 +304,19 @@ def main(argv=None):
                 args.provider, args.model, args.region, args.ollama_url, model_timeout=args.model_timeout
             )
 
-        with connect(args.mcp_url) as client:
-            context = preflight(client)
+        with ExitStack() as stack:
+            client = stack.enter_context(connect(args.mcp_url, checkout=args.checkout))
+            context = preflight(client, checkout=args.checkout)
+            checkout = None
+            if args.checkout:
+                private = stack.enter_context(connect(args.mcp_url, application=True))
+                checkout = Checkout(private, context.profile['customer']['customerId'], args.mcp_url,
+                                    os.environ.get('CHECKOUT_SECRET'), args.checkout_db)
             app = create_app(client, context, model_factory, port=args.port, provider=args.provider,
-                             timeout=args.question_timeout, trace=args.trace)
+                             timeout=args.question_timeout, trace=args.trace, checkout=checkout)
             print(f'Gas a Casa — Demo: http://localhost:{args.port}', flush=True)
-            print('Solo consultas ficticias. Ctrl+C detiene la web. El cliente lo selecciona el servidor MCP.')
+            print(('Cotizaciones y pedidos ficticios con confirmación explícita.' if checkout else 'Solo consultas ficticias.')
+                  + ' Ctrl+C detiene la web. El cliente lo selecciona el servidor MCP.')
             if args.provider in {'bedrock', 'anthropic'}:
                 print('Enviar una pregunta usa inferencia de pago; abrir la página no invoca el modelo.')
             uvicorn.run(app, host='localhost', port=args.port, access_log=False, log_level='critical',

@@ -13,12 +13,22 @@
       <div><p class="eyebrow">GAS A CASA · DEMO</p><h1>Tu asistente</h1><p id="customer">Conectando con el cliente de demostración…</p></div>
       <button id="reset" class="secondary" disabled>Reiniciar</button>
     </header>
-    <p class="chat-notice">Solo consultas con datos ficticios. La identidad la selecciona el servidor; escribir otro número de cliente no la cambia.</p>
+    <p id="chat-notice" class="chat-notice">Solo consultas con datos ficticios. La identidad la selecciona el servidor; escribir otro número de cliente no la cambia.</p>
     <section id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversación"></section>
+    <section id="checkout" class="checkout-card" aria-labelledby="checkout-title" hidden>
+      <h2 id="checkout-title">Revisa tu cotización</h2>
+      <div id="checkout-details"></div>
+      <p id="checkout-status" role="status"></p>
+      <div class="checkout-actions">
+        <button id="confirm-order" class="primary" type="button">Confirmar pedido ficticio</button>
+        <button id="discard-quote" class="secondary" type="button">Descartar cotización</button>
+      </div>
+    </section>
     <div id="suggestions" class="suggestions" aria-label="Preguntas sugeridas">
       <button type="button" data-question="¿Qué cambios de garrafas o cilindros ofrecen y cuánto cuestan?" disabled>Ver productos</button>
       <button type="button" data-question="¿Tienen cobertura en mi dirección guardada?" disabled>Consultar cobertura</button>
       <button type="button" data-question="Muéstrame todos mis pedidos anteriores." disabled>Ver mis pedidos</button>
+      <button id="quote-suggestion" type="button" data-question="Cotiza un cambio de garrafa de acero de 13 kg para mi dirección guardada. Quiero una unidad." hidden disabled>Cotizar una garrafa</button>
     </div>
     <p id="status" class="status" role="status">Preparando el asistente…</p>
     <button id="retry" class="secondary" hidden>Volver a conectar</button>
