@@ -106,7 +106,6 @@ async function bootstrap() {
       addMessage('assistant', checkoutEnabled
         ? '¡Hola! Puedo consultar productos, cobertura y tus pedidos, y preparar una cotización. Indica qué necesitas y cuántas unidades. Tú revisas y confirmas con el botón.'
         : '¡Hola! Puedo ayudarte a consultar productos, cobertura y tus pedidos. Todo lo que verás pertenece a una demostración ficticia.');
-    thread.scrollTop = thread.scrollHeight;
     ready = true;
     status.textContent = `Hasta ${data.maxQuestions} preguntas por conversación. Reiniciar borra el historial del chat.`;
   } catch (error) {
@@ -114,6 +113,7 @@ async function bootstrap() {
     retry.hidden = false;
   } finally {
     controls();
+    thread.scrollTop = thread.scrollHeight;
   }
 }
 
