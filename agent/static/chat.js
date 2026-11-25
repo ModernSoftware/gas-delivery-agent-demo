@@ -4,6 +4,7 @@ const send = document.querySelector('#send');
 const reset = document.querySelector('#reset');
 const retry = document.querySelector('#retry');
 const messages = document.querySelector('#messages');
+const thread = document.querySelector('#thread');
 const status = document.querySelector('#status');
 const suggestions = [...document.querySelectorAll('[data-question]')];
 let csrf = '';
@@ -12,6 +13,9 @@ let busy = false;
 let checkoutEnabled = false;
 let checkout = null;
 const card = document.querySelector('#checkout');
+const receiptToggle = document.querySelector('#receipt-toggle');
+const reviewCheckout = document.querySelector('#review-checkout');
+const checkoutBody = document.querySelector('#checkout-body');
 const confirmOrder = document.querySelector('#confirm-order');
 const discardQuote = document.querySelector('#discard-quote');
 const quoteExpired = () => checkout?.state === 'expired' || (checkout?.state === 'quoted' && Date.parse(checkout.quote.expiresAt) <= Date.now());
@@ -25,6 +29,7 @@ function controls() {
     button.disabled = !ready || busy || waiting;
   confirmOrder.disabled = !ready || busy || !checkout || (!waiting && quoteExpired());
   discardQuote.disabled = !ready || busy || waiting;
+  reviewCheckout.disabled = !ready || busy;
   messages.setAttribute('aria-busy', String(busy));
 }
 
@@ -38,9 +43,10 @@ function addMessage(role, text) {
   content.textContent = text;
   article.append(label, content);
   messages.append(article);
-  while (messages.children.length > 20)
-    messages.firstElementChild.remove();
-  messages.scrollTop = messages.scrollHeight;
+  // The review is part of the timeline, not a permanently docked panel.
+  while (messages.querySelectorAll(':scope > .message').length > 20)
+    messages.querySelector(':scope > .message').remove();
+  thread.scrollTop = thread.scrollHeight;
 }
 
 async function api(path, payload) {
@@ -88,12 +94,19 @@ async function bootstrap() {
       : 'Solo consultas con datos ficticios. La identidad la selecciona el servidor; escribir otro número de cliente no la cambia.';
     renderCheckout(data.checkout);
     messages.replaceChildren();
-    for (const message of data.messages)
+    for (const message of data.messages) {
       addMessage(message.role, message.text);
+      if (checkout && message.reviewId === checkout.reviewId)
+        messages.append(card);
+    }
+    // The matching chat turn can have aged out or been lost on backend restart.
+    // Keep a recoverable review accessible without pretending it is a new reply.
+    if (!messages.contains(card)) messages.prepend(card);
     if (!data.messages.length)
       addMessage('assistant', checkoutEnabled
         ? '¡Hola! Puedo consultar productos, cobertura y tus pedidos, y preparar una cotización. Indica qué necesitas y cuántas unidades. Tú revisas y confirmas con el botón.'
         : '¡Hola! Puedo ayudarte a consultar productos, cobertura y tus pedidos. Todo lo que verás pertenece a una demostración ficticia.');
+    thread.scrollTop = thread.scrollHeight;
     ready = true;
     status.textContent = `Hasta ${data.maxQuestions} preguntas por conversación. Reiniciar borra el historial del chat.`;
   } catch (error) {
@@ -110,6 +123,7 @@ form.addEventListener('submit', async event => {
     return;
   const text = question.value.trim();
   const previousReview = checkout?.reviewId;
+  if (checkout?.state === 'done') setReceiptExpanded(false);
   busy = true;
   controls();
   addMessage('user', text);
@@ -118,7 +132,8 @@ form.addEventListener('submit', async event => {
   try {
     const data = await api('/api/chat', { message: text });
     addMessage('assistant', data.reply);
-    renderCheckout(data.checkout);
+    renderCheckout(data.checkout, { collapseReceipt: true });
+    thread.scrollTop = thread.scrollHeight;
     status.textContent = 'Consulta completada.';
   } catch (error) {
     status.textContent = errorText(error);
@@ -126,10 +141,9 @@ form.addEventListener('submit', async event => {
     busy = false;
     controls();
     if (ready && checkout && checkout.reviewId !== previousReview) {
-      card.focus({ preventScroll: true });
-      card.scrollIntoView({ block: 'center' });
+      showCheckout();
     } else if (ready)
-      question.focus();
+      question.focus({ preventScroll: true });
   }
 });
 
@@ -173,10 +187,31 @@ document.addEventListener('keydown', event => {
     window.parent.postMessage('close-gas-chat', location.origin);
 });
 retry.addEventListener('click', bootstrap);
-function renderCheckout(value) {
+function setReceiptExpanded(expanded) {
+  checkoutBody.hidden = checkout?.state === 'done' && !expanded;
+  receiptToggle.setAttribute('aria-expanded', String(expanded));
+  receiptToggle.textContent = expanded ? 'Ocultar detalles del pedido' : 'Ver detalles del pedido';
+}
+
+function showCheckout() {
+  if (!checkout) return;
+  card.focus({ preventScroll: true });
+  card.scrollIntoView({ block: 'end' });
+}
+
+function renderCheckout(value, { collapseReceipt = false } = {}) {
+  const previousReview = checkout?.reviewId;
+  const previousState = checkout?.state;
   checkout = value || null;
   card.hidden = !checkout;
+  reviewCheckout.hidden = !checkout || !['quoted', 'expired', 'submitted'].includes(checkout.state);
   if (!checkout) return;
+  if (previousReview !== checkout.reviewId) messages.append(card);
+  reviewCheckout.textContent = checkout.state === 'submitted'
+    ? 'Revisar solicitud por recuperar' : 'Revisar cotización pendiente';
+  receiptToggle.hidden = checkout.state !== 'done';
+  if (collapseReceipt || previousReview !== checkout.reviewId || previousState !== checkout.state)
+    setReceiptExpanded(false);
   const q = checkout.quote;
   const details = document.querySelector('#checkout-details');
   details.replaceChildren();
@@ -191,7 +226,8 @@ function renderCheckout(value) {
     line(`${item.quantity} × ${item.productName} [${item.sku}]: ${money(item.lineTotalMinor)}.`);
   line(`Productos: ${money(q.subtotalMinor)} · envío: ${money(q.deliveryFeeMinor)}.`);
   line('Pago en efectivo al entregar. No se cobra dinero en línea.');
-  line(`Vence: ${new Date(q.expiresAt).toLocaleString('es-UY', { timeZone: 'America/Montevideo' })} (Montevideo, reloj real).`);
+  if (checkout.state !== 'done')
+    line(`Vence: ${new Date(q.expiresAt).toLocaleString('es-UY', { timeZone: 'America/Montevideo' })} (Montevideo, reloj real).`);
   document.querySelector('#checkout-total').textContent = `Total: ${money(q.totalMinor)}`;
   const receipt = document.querySelector('#checkout-receipt');
   receipt.hidden = checkout.state !== 'done';
@@ -223,7 +259,7 @@ async function checkoutAction(action) {
   try {
     const data = await api(`/api/checkout/${action}`, { reviewId: checkout.reviewId });
     renderCheckout(data.checkout);
-    if (checkout) card.scrollIntoView({ block: 'center' });
+    if (checkout) showCheckout();
     status.textContent = action === 'discard' ? 'Cotización descartada. No se creó ningún pedido.' : 'Resultado de la solicitud actualizado.';
   } catch (error) {
     if (error.checkout) renderCheckout(error.checkout);
@@ -239,6 +275,8 @@ async function checkoutAction(action) {
 }
 confirmOrder.addEventListener('click', () => checkoutAction('confirm'));
 discardQuote.addEventListener('click', () => checkoutAction('discard'));
+receiptToggle.addEventListener('click', () => setReceiptExpanded(receiptToggle.getAttribute('aria-expanded') !== 'true'));
+reviewCheckout.addEventListener('click', showCheckout);
 setInterval(() => {
   if (checkout && ['quoted', 'expired'].includes(checkout.state) && quoteExpired()) {
     document.querySelector('#checkout-status').textContent = 'La cotización venció. Solicita una nueva.';

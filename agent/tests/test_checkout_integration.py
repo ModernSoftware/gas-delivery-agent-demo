@@ -86,6 +86,7 @@ class WebCheckoutTests(unittest.TestCase):
         self.assertIn('UYU 1.100,00', response.json()['reply'])
         card = response.json()['checkout']
         self.assertEqual(card['state'], 'quoted')
+        self.assertEqual(browser.get('/api/session').json()['messages'][-1]['reviewId'], card['reviewId'])
         return card
 
     def count(self):
@@ -106,6 +107,9 @@ class WebCheckoutTests(unittest.TestCase):
         self.assertNotIn('ya he creado', response.json()['reply'])
         self.assertEqual(self.count(), count)
         self.assertEqual(response.json()['checkout']['reviewId'], card['reviewId'])
+        transcript = browser.get('/api/session').json()['messages']
+        self.assertEqual(transcript[1]['reviewId'], card['reviewId'])
+        self.assertNotIn('reviewId', transcript[-1])
         result = browser.post('/api/checkout/confirm', json={'reviewId': card['reviewId']})
         self.assertEqual(result.status_code, 200, result.text)
         state = result.json()['checkout']
@@ -209,9 +213,11 @@ class WebCheckoutTests(unittest.TestCase):
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             port = sock.getsockname()[1]
-            model = ScriptedModel([('quote_order', QUOTE_ARGS), 'Pedido inventado.',
-                                   'Sí, lo confirmé.', ('quote_order', QUOTE_ARGS), 'Otra cotización.'])
-            app = self.application(model, port=port)
+            model = ScriptedModel([('quote_order', QUOTE_ARGS), 'Pedido inventado.', 'Sí, lo confirmé.',
+                                   ('list_my_orders', {'limit': 5}), 'Historial de prueba.',
+                                   ('list_my_orders', {'limit': 5}), 'Historial de prueba.',
+                                   ('quote_order', QUOTE_ARGS), 'Otra cotización.'])
+            app = self.application(model, port=port, checkout=self.controller(LostResponse(self.private)))
             server = uvicorn.Server(uvicorn.Config(app, log_level='critical', access_log=False))
             thread = threading.Thread(target=lambda: server.run(sockets=[sock]), daemon=True)
             thread.start()

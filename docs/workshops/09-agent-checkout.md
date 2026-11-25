@@ -58,8 +58,8 @@ Open `http://localhost:8080` or `/chat`. No model is called on page opening. Ask
 1. Ask **“Cotiza un cambio de garrafa de acero de 13 kg para mi dirección address-a. Quiero una unidad.”** The model should call `quote_order`, using profile/catalog when needed. The application displays the structured quote, even if the model's prose claims it already ordered.
 2. Review the card: saved address, zone, product/quantity, products **UYU 950,00**, delivery **UYU 150,00**, total **UYU 1.100,00**, cash on delivery, real-clock expiry. A quote does not reserve stock or create an order.
 3. Write **“Sí, confirma el pedido.”** The card remains unconfirmed. There must be no receipt or stock deduction. The model cannot invoke `create_order` or obtain the signing secret.
-4. Press **Confirmar pedido ficticio**. Expect **Pedido ficticio registrado**, the actual order ID and tracking number, and the verified total. Order IDs need not start at 0026 if you kept previous work.
-5. Reload the page: the same browser retains its receipt. Ask for that order by ID and verify its stored prices and confirmed status using `get_order`.
+4. Press **Confirmar pedido ficticio**. Expect a compact **Pedido ficticio registrado** receipt in the conversation, with the actual order ID, tracking number and verified total. **Ver detalles del pedido** expands it without creating or replaying an order. Order IDs need not start at 0026 if you kept previous work.
+5. Ask for all your orders: the new reply appears below the receipt, and the input remains visible. Reload: the receipt stays beside its original quote turn when that turn is still in the session history. Ask for the order by ID and verify its stored prices and confirmed status using `get_order`.
 6. Inspect SQL independently in PgAdmin (or psql), using the Workshop 8 queries with the actual order ID. Expect one request, item, event and reservation for a one-line basket, and one unit deducted. `npm run db:verify` should pass.
 
 Quote expiry uses real time; persisted order/event dates still use the scenario's fixed `demoNow`. No ETA, live GPS, dispatch, payment collection, cancellation or refund is introduced here.
@@ -68,6 +68,8 @@ Quote expiry uses real time; persisted order/event dates still use the scenario'
 
 | Exercise | Expected behavior |
 | --- | --- |
+| Continue chatting while a quote is pending | New replies appear below it; **Revisar cotización pendiente** returns to its confirmation controls without submitting anything |
+| Continue chatting after creation | Receipt details collapse and scroll with the conversation; they do not reserve a permanent panel above later replies |
 | Quote an unavailable SKU, excess quantity, foreign address or outside coverage | Controlled tool error; no new review card and no order |
 | Request another quote before confirming | The new card replaces the old unconfirmed review; stale browser tabs cannot confirm the old one |
 | Press **Descartar cotización** | Removes the review; no order and no stock deduction |
@@ -93,4 +95,4 @@ The card and receipt use structured server data with plain-text DOM rendering. T
 
 Record `git rev-parse HEAD`, the test summaries, sanitized Spanish quote/receipt output, order ID, and whether the fresh export behaved the same with Forge stopped. Do not upload `.env`, the SQLite journal or Workshop 8 retry files. We still need your live Nova/Windows rehearsal; scripted tests do not prove live-model tool selection quality.
 
-PR #15 contains Workshop 8. This branch is stacked on it so your authored bindings are preserved: merge #15 first, then retarget the Workshop 9 PR to `main` and let its checks rerun before merging. Next planned slice is deterministic dispatch/status simulation (#7); JWT identity, Terraform deployment/teardown and the article remain on the roadmap.
+PR #15 (Workshop 8) is merged; PR #16 now targets `main`. Complete the remaining live scenarios and fresh export before merging it. The [November 25 rehearsal review](../evidence/2026-11-25-web-checkout-rehearsal.md) records the initial successful command runs and the receipt layout correction. Next planned slice is deterministic dispatch/status simulation (#7); JWT identity, Terraform deployment/teardown and the article remain on the roadmap.

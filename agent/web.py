@@ -167,9 +167,12 @@ def create_app(client, context, model_factory, *, port=8080, provider='ollama', 
         if session.conversation is None:
             session.conversation = Conversation(client, context, model_factory(), trace=trace, timeout=timeout)
         reply = session.conversation.ask(question)
+        message = {'role': 'assistant', 'text': reply}
         if checkout and session.conversation.last_quote is not None:
-            checkout.offer(session.owner, session.conversation.last_quote)
-        session.transcript.extend([{'role': 'user', 'text': question}, {'role': 'assistant', 'text': reply}])
+            review = checkout.offer(session.owner, session.conversation.last_quote)
+            # Display position only: approval still requires the authenticated checkout route.
+            message['reviewId'] = review['reviewId']
+        session.transcript.extend([{'role': 'user', 'text': question}, message])
         # Conversation may reset itself after a limit; bound the displayed history too.
         session.transcript = session.transcript[-MAX_MESSAGES * 2:]
         return reply
