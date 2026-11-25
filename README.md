@@ -83,6 +83,8 @@ uv run --project agent --frozen python agent/web.py --mcp-url http://localhost:5
 
 Open `http://localhost:8080` for the fictional provider page and embedded chat, or `/chat` for the full page. Change the MCP URL to port 5173 for Forge. Sending a question uses the selected provider; opening the page does not invoke a model. [Workshop 7](docs/workshops/07-spanish-web.md) covers Ollama, browser sessions, reset, same-origin embedding and verification. All listeners remain local, and customer identity still comes from MCP server configuration.
 
+[Workshop 8 — quote, confirm and create](docs/workshops/08-quote-order.md) is the next hands-on Forge exercise. It supplies transactional write services and a separate local checkout command with explicit confirmation and durable retries. The current chat remains read-only until the follow-up confirmation UI is implemented. Start with `npm run test:checkout`; it uses an isolated schema and no paid inference.
+
 ## Daily commands
 
 | Command | Effect |

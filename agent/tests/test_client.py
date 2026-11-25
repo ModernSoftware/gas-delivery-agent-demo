@@ -312,7 +312,7 @@ class AgentIntegrationTests(unittest.TestCase):
         conversation = Conversation(self.client, self.context, model)
         conversation.ask('Muéstrame todos mis pedidos anteriores.')
         with patch.object(self.client, 'call_tool_sync', wraps=self.client.call_tool_sync) as calls:
-            answer = conversation.ask('Podrías indicarme si tengo algún pedido en curso actualmente?')
+            answer = conversation.ask('Podrías indicarme si tengo algún pedido en progreso actualmente?')
 
         self.assertIn('Pedidos en curso verificados: 1.', answer)
         self.assertIn('ORD-DEMO-0025 · En reparto · UYU 1.100,00', answer)

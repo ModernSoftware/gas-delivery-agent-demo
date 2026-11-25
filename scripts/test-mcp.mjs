@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -45,9 +46,9 @@ try {
 
   localConfig();
 
-  const result = spawnSync(process.execPath, ['--test', 'tests/mcp.integration.mjs'], {
+  const result = spawnSync(process.execPath, ['--test', process.argv.includes('--checkout') ? 'tests/checkout.integration.mjs' : 'tests/mcp.integration.mjs'], {
     cwd: root,
-    env: { ...process.env, MCP_TEST_PYTHON: python },
+    env: { ...process.env, MCP_TEST_PYTHON: python, CHECKOUT_PYTHON: python, CHECKOUT_SECRET: randomBytes(32).toString('hex') },
     stdio: 'inherit'
   });
 

@@ -9,7 +9,9 @@
       "inheritEnv": [
         "APP_ENV",
         "DATABASE_URL",
-        "DEMO_CUSTOMER_ID"
+        "DEMO_CUSTOMER_ID",
+        "CHECKOUT_SECRET",
+        "CHECKOUT_PYTHON"
       ]
     },
     "coverage": {
@@ -125,6 +127,80 @@
         "additionalProperties": false
       },
       "description": "Consulta un pedido del cliente actual, sus importes históricos y los eventos de entrega simulada."
+    },
+    {
+      "name": "quote_order",
+      "worker": "main",
+      "handler": "quote_order",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "address_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "properties": {
+                "sku": {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9-]{1,50}$"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10
+                }
+              },
+              "required": [
+                "sku",
+                "quantity"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "address_id",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Cotiza productos para una dirección guardada del cliente actual. Calcula precios y entrega en el servidor; vence en diez minutos y no reserva existencias ni crea pedidos."
+    },
+    {
+      "name": "create_order",
+      "worker": "main",
+      "handler": "create_order",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "quote_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+          },
+          "confirmation_token": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "quote_id",
+          "idempotency_key",
+          "confirmation_token"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Crea un pedido ficticio a partir de una cotización confirmada por el checkout local. Requiere autorización de la aplicación y una clave de idempotencia; no acepta identidad, precios ni aprobación por chat."
     }
   ],
   "resources": [

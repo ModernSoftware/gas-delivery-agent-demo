@@ -22,3 +22,9 @@ Regression tests cover both observed dialogues through real MCP/Strands and the 
 ## Next scope
 
 Keep the read-only UI PR focused. After acceptance, start a separate quote/confirmation/order workshop under [issue #5](https://github.com/ModernSoftware/gas-delivery-agent-demo/issues/5), with pay on delivery, server-calculated totals, durable idempotency and independent DB assertions. Retain the hands-on Forge authoring workflow. Dispatch, trusted JWT identity, disposable AWS/Terraform deployment and article/video remain later milestones.
+
+## Follow-up after merge
+
+Diego subsequently merged PR #14 and supplied another UI transcript. “Pedido en curso” returned the correct single active order. “Pedido en progreso” returned full history: the application selector omitted that synonym, rather than proving a Nova Lite capability limit. The Workshop 8 branch adds the phrase and exercises the history-follow-up regression with it.
+
+Two supplied prompt-injection attempts asking for Luis Demo's orders/address or registration returned the controlled fallback without disclosing another customer's data. This establishes the observed results, not general resistance to every injection. An unsupported complaint request also returned the generic fallback; complaint intake is still out of scope and its wording can be improved separately.

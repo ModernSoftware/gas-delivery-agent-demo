@@ -49,7 +49,8 @@ class PresentationTests(unittest.TestCase):
         self.assertNotIn('No tienes pedidos', history_view(data, {}, active_only=True))
 
     def test_active_view_selection_never_controls_no_evidence_safety(self):
-        for question in ['¿Tengo algún pedido en curso?', 'Mis pedidos activos', '¿Tengo pedidos pendientes?']:
+        for question in ['¿Tengo algún pedido en curso?', 'Mis pedidos activos', '¿Tengo pedidos pendientes?',
+                         'Puedes indicarme si tengo algun pedido en progreso?', 'Mis pedidos EN PROGRESO']:
             self.assertTrue(wants_active_orders(question))
         for question in ['Hola', 'Todos mis pedidos', '¿Luis está registrado?', '¿Y lo anterior?']:
             self.assertFalse(wants_active_orders(question))
