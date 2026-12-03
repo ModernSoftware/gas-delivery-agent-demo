@@ -46,6 +46,7 @@ jobs:
           npm run db:verify
       - run: npm run test:mcp
       - run: npm run test:checkout
+      - run: npm run test:web-checkout
       - name: Check Strands and real MCP HTTP without paid inference
         run: npm run test:agent
       - name: Check Spanish website in Chrome with a scripted model and real MCP
@@ -55,6 +56,10 @@ jobs:
           for attempt in 1 2 3; do
             GAS_WEB_SCREENSHOTS="$GAS_WEB_SCREENSHOTS/$attempt" npm run test:web
           done
+      - name: Check explicit web checkout with real MCP and isolated database
+        env:
+          GAS_WEB_SCREENSHOTS: ${{ runner.temp }}/gas-web/checkout
+        run: npm run test:web-checkout:browser
       - name: Save website review screenshots
         if: always()
         uses: actions/upload-artifact@v4

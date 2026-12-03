@@ -4,6 +4,8 @@ Goal: author two Node tools in Forge, calculate coverage with Python, review an 
 
 This is the native write milestone of issue #5. The next increment connects these verified tools to an agent quote flow and a web confirmation card. We deliberately finish the Forge exercise before adding those UI bindings. Nothing in this PR automatically registers the new tools in your Forge project.
 
+**Status:** the manual exercise is accepted; continue with [Workshop 9](09-agent-checkout.md) for agent quoting and web confirmation. The instructions below record the original read-only-chat milestone.
+
 ## 1. Prepare the local database and environment
 
 From the repository root, with the normal local `.env` and native Python environment:
@@ -100,15 +102,18 @@ Expect a new `quote.id`, `quote.digest`, wall-clock `quote.expiresAt`, subtotal 
 | Quote / quantity two | `quantity: 2` | subtotal `190000`, total `205000` |
 | Quote / another saved zone | `address_id: "address-a-zone-b"` | delivery fee `20000` |
 | Quote / boundary | `address_id: "address-a-boundary"` | zone ID `zone-a` |
-| Quote / foreign and missing address | `address-b`, then `missing` | `isError` true; `structuredContent.code` equals `ADDRESS_NOT_FOUND` in both |
+| Quote / foreign and unknown address value | `address_id: "address-b"`, then `address_id: "missing"` | `isError` true; `structuredContent.code` equals `ADDRESS_NOT_FOUND` in both |
+| Quote / omitted address field | Remove `address_id` entirely | Input rejected before dispatch; expected validation path `/address_id` |
 | Quote / outside | `address-a-outside` | `isError` true; code `OUTSIDE_SERVICE_AREA` |
 | Quote / duplicate SKU | Two lines with the same SKU | `isError` true; code `INVALID_INPUT` |
-| Quote / missing SKU | SKU `MISSING` | `isError` true; code `PRODUCT_UNAVAILABLE` |
+| Quote / unknown SKU value | SKU `MISSING` | `isError` true; code `PRODUCT_UNAVAILABLE` |
 | Quote / bad schema | Quantity zero, quantity 11, or extra `customer_id` / `totalMinor` | Input validation failure; handler must not run |
 | Create / forged confirmation | A fresh quote ID, a new UUID key, token of 64 zeroes | `isError` true; code `CONFIRMATION_REQUIRED` |
 | Create / fabricated boolean approval | Extra `confirmed: true` | Input validation failure; handler must not run |
 
 Choose **MCP tool error** for business failures and assert `/structuredContent/code` (and the corresponding `/structuredContent/message`). For successful cases use JSON pointers such as `/structuredContent/quote/totalMinor`. A string containing the code somewhere is insufficient. For schema failures choose **Input rejected before dispatch** and replace **Expected validation path** with `/items/0/quantity`, `/customer_id`, `/totalMinor` or `/confirmed`, according to the case. These paths refer to invalid input, not the returned result. See [validation instructions](../testing.md#saving-validation-failures-in-forge). Inspector can render either kind in a red Tool Error box.
+
+The omitted-field case is valid independently of the unknown-address value case. Successful quote IDs and expiry timestamps are dynamic. A successful `create_order` test needs a fresh quote; the automated integration suite supplies one each run.
 
 Use the local checkout below for successful creation. Do not save a live confirmation token as a named case. `test:checkout` covers expiring quotes, changed prices, unapproved/disabled customers, foreign quotes, durable retries, concurrent duplicate confirmation, concurrent last-unit orders and rollback after an injected SQL failure.
 
@@ -177,7 +182,7 @@ npm run test:web
 
 Reset destroys your quotes/orders/idempotency records and restores fixture stock; it is not a required completion step. Delete obsolete local retry files after a reset so they cannot be mistaken for recoverable requests. `db:seed` alone does not reset anything.
 
-Keep the agent's five-tool allowlist, resource and prompt read-only for this workshop. The resource currently describes the chat's allowed capabilities. Direct local checkout is a separate explicitly confirmed client. It can create orders which chat can then read; chat must still say it cannot create them. We will update the capability policy and add an agent quote view plus UI confirmation together in the next increment. Model retries and prompt instructions must never be the approval mechanism.
+At the Workshop 8 milestone, keep the agent's five-tool allowlist, resource and prompt read-only. Workshop 9 updates the policy to version 2 and adds quotation only when the web starts with `--checkout`. The resource currently describes the chat's allowed capabilities. Direct local checkout is a separate explicitly confirmed client. It can create orders which chat can then read; chat must still say it cannot create them. We will update the capability policy and add an agent quote view plus UI confirmation together in the next increment. Model retries and prompt instructions must never be the approval mechanism.
 
 For standalone export, include the entire `services/` directory, especially `order-service.mjs`, `checkout-auth.mjs` and `quote-coverage.py`, along with existing helpers. Install native requirements and set a new absolute `CHECKOUT_PYTHON` for the export's environment. Pass the same local secret to checkout and host via environment, never archive it. Repeat the quote/confirmation/retry flow against port 5174 using a fresh request for that endpoint.
 

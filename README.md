@@ -2,7 +2,7 @@
 
 A Spanish-language, local-first lab demonstrating **Modern MCP Forge → MCPack → Strands Agents → Terraform/AWS**. Working fictional provider: **Gas a Casa — Demo**.
 
-**Current stage: local Spanish website and Strands chat, with a verified standalone export.** Five Node/Python tools, a policy resource and a Spanish prompt are implemented, with 30 Forge tool cases. The CLI and web chat present MCP facts in Spanish, complete bounded history pagination and keep model credentials on the backend. Diego's clean standalone export and Nova Lite rehearsal passed on Windows; see the [rehearsal evidence](docs/evidence/2026-11-20-standalone-rehearsal.md). Quotes/order writes, dispatch, trusted JWT propagation, Cognito and AWS deployment remain upcoming work. All customers, addresses, products, prices, orders and payments are fictional. No gas is sold or delivered.
+**Current stage: local Spanish Strands chat with optional agent quoting and explicit web confirmation.** Seven Node/Python tools, a policy resource and a Spanish prompt are authored, with 39 Forge tool cases. Workshop 8's CLI quote/confirmation/retry rehearsal is accepted; [Workshop 9](docs/workshops/09-agent-checkout.md) adds a review card and durable recovery. The model can propose a quote, but only a separate application confirmation can create an order. Default CLI/web remain read-only. Dispatch, trusted JWT propagation, Cognito and AWS deployment are upcoming. All customers, addresses, products, prices, orders and payments are fictional. No gas is sold or delivered.
 
 Diego creates the Forge project, declares each tool and wires/tests its handler. Supporting code and infrastructure arrive incrementally through pull requests. His Forge-generated project, native manifest, Node/Python workers and named cases are committed under `gas-mcp-server/`.
 
@@ -17,7 +17,7 @@ git clone https://github.com/ModernSoftware/gas-delivery-agent-demo.git
 cd gas-delivery-agent-demo
 ```
 
-To review the website before merge, check out `feat/spanish-web-agent` after cloning. It builds on the response fixes in PR #13. In Git Bash, macOS or Linux:
+To review Workshop 9 before merge, check out `feat/agent-checkout` after cloning. It builds on the authored Workshop 8 bindings in PR #15. In Git Bash, macOS or Linux:
 
 ```sh
 cp .env.example .env
@@ -83,7 +83,13 @@ uv run --project agent --frozen python agent/web.py --mcp-url http://localhost:5
 
 Open `http://localhost:8080` for the fictional provider page and embedded chat, or `/chat` for the full page. Change the MCP URL to port 5173 for Forge. Sending a question uses the selected provider; opening the page does not invoke a model. [Workshop 7](docs/workshops/07-spanish-web.md) covers Ollama, browser sessions, reset, same-origin embedding and verification. All listeners remain local, and customer identity still comes from MCP server configuration.
 
-[Workshop 8 — quote, confirm and create](docs/workshops/08-quote-order.md) is the next hands-on Forge exercise. It supplies transactional write services and a separate local checkout command with explicit confirmation and durable retries. The current chat remains read-only until the follow-up confirmation UI is implemented. Start with `npm run test:checkout`; it uses an isolated schema and no paid inference.
+[Workshop 8 — quote, confirm and create](docs/workshops/08-quote-order.md) records the completed hands-on Forge exercise and trusted CLI checkout. Continue with [Workshop 9 — agent checkout](docs/workshops/09-agent-checkout.md). Load the same local secret into the web backend and enable quotation/confirmation explicitly:
+
+```sh
+uv run --project agent --frozen --env-file .env python agent/web.py --checkout --mcp-url http://localhost:5173/mcp --provider bedrock --model amazon.nova-lite-v1:0 --region us-east-1 --trace
+```
+
+`npm run test:checkout` and `npm run test:web-checkout` use isolated schemas and no paid inference. They preserve your interactive history and stock. `npm run test:web-checkout:browser` adds a Chrome rehearsal. The earlier read-only baseline tests still expect original fixture counts; do not reset manually created orders merely to run the new isolated checkout suites.
 
 ## Daily commands
 
