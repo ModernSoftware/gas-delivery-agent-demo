@@ -77,6 +77,7 @@ def main(argv=None):
     parser.add_argument('--model-timeout', type=timeout_seconds, default=60,
                         help='Segundos de espera de red del proveedor (por defecto 60; no es el tiempo total de generación).')
     parser.add_argument('--message', help='Una sola pregunta; si se omite, inicia chat interactivo.')
+    parser.add_argument('--tracking', action='store_true', help='Incluye seguimiento simulado de pedidos propios.')
     parser.add_argument('--trace', action='store_true', help='Muestra operaciones MCP y tiempos del modelo, sin contenidos.')
     args = parser.parse_args(argv)
 
@@ -88,8 +89,8 @@ def main(argv=None):
         if not args.check and (not args.provider or not args.model):
             raise DemoError('Indica --provider y --model, o usa --check sin inferencia.')
 
-        with connect(args.mcp_url) as client:
-            context = preflight(client)
+        with connect(args.mcp_url, tracking=args.tracking) as client:
+            context = preflight(client, tracking=args.tracking)
             customer = context.profile['customer']
 
             if args.trace:
@@ -99,7 +100,7 @@ def main(argv=None):
             print('Datos y entregas ficticios. Solo consultas; identidad configurada en el servidor.')
 
             if args.check:
-                print('MCP correcto: 5 herramientas, política JSON, prompt con pregunta y perfil. No se invocó ningún modelo.')
+                print(f'MCP correcto: {len(context.tools)} herramientas, política JSON, prompt con pregunta y perfil. No se invocó ningún modelo.')
                 return 0
 
             stage = 'configuración del modelo'

@@ -25,6 +25,7 @@ process.env.DEMO_CUSTOMER_ID = 'customer-a';
 const db = testPool();
 const read = path => readFile(new URL(path, root), 'utf8');
 let server;
+const tracking = process.argv.includes('--tracking');
 try {
   const migrations = await Promise.all((await readdir(new URL('db/migrations/', root))).sort()
     .map(async name => ({ name, content: await read(`db/migrations/${name}`) })));
@@ -40,6 +41,16 @@ try {
   }
   // Preserve the real authored bindings; only SQL schema and Python executable vary.
   const manifest = JSON.parse(await readFile(new URL('mcpack.json', source), 'utf8'));
+  if (tracking && !manifest.tools.some(tool => tool.name === 'get_order_tracking')) {
+    // Until Diego authors it in Forge, exercise the documented contract in this disposable copy only.
+    manifest.tools.push({ name: 'get_order_tracking', worker: 'main', handler: 'get_order_tracking',
+      description: 'Consulta el seguimiento simulado de un pedido propio.',
+      inputSchema: JSON.parse(await read('docs/workshops/10-dispatch/get_order_tracking.schema.json')) });
+    const handler = new URL('handlers.mjs', temporary);
+    await writeFile(handler, (await readFile(handler, 'utf8')).replace('tools: {',
+      'tools: { async get_order_tracking(args, call) { return customerService.getOrderTracking(localActor, args, call); },'));
+    console.log('Testing the Workshop 10 contract in a disposable binding; author/rehearse it separately in Forge.');
+  }
   for (const worker of Object.values(manifest.workers))
     if (worker.runtime === 'python') worker.executable = process.env.MCP_TEST_PYTHON;
   await writeFile(new URL('mcpack.json', temporary), JSON.stringify(manifest));
@@ -68,12 +79,14 @@ try {
     await mcp.close();
   }
   const browser = process.argv.includes('--browser');
-  const args = ['-m', 'unittest', 'discover', '-s', 'agent/tests', '-p', 'test_checkout_integration.py', '-v'];
-  if (browser) args.push('-k', 'test_browser_checkout');
+  const args = ['-m', 'unittest', 'discover', '-s', 'agent/tests', '-p', tracking ? 'test_tracking.py' : 'test_checkout_integration.py', '-v'];
+  if (browser) args.push('-k', tracking ? 'test_browser_tracking' : 'test_browser_checkout');
   process.exitCode = await new Promise((resolve, reject) => {
     const child = spawn(fileURLToPath(new URL(`agent/${interpreter}`, root)), args, {
       cwd: fileURLToPath(root), stdio: 'inherit', timeout: 180000,
-      env: { ...process.env, GAS_CHECKOUT_TEST_URL: server.url, GAS_CHECKOUT_BROWSER_TEST: browser ? '1' : '0' }
+      env: { ...process.env, GAS_CHECKOUT_TEST_URL: server.url, GAS_CHECKOUT_BROWSER_TEST: browser ? '1' : '0',
+        GAS_TRACKING_TEST: tracking ? '1' : '0',
+        GAS_DISPATCH_MODULE: fileURLToPath(new URL('services/dispatch.py', temporary)) }
     });
     child.once('error', reject);
     child.once('exit', code => resolve(code ?? 1));

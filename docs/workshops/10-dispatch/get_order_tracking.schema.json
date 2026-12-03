@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "reference": {
+      "type": "string",
+      "pattern": "^(ORD|SEG)-DEMO-[0-9]{4}$",
+      "description": "Número de pedido ORD-DEMO-0000 o seguimiento SEG-DEMO-0000 del cliente actual."
+    }
+  },
+  "required": ["reference"],
+  "additionalProperties": false
+}

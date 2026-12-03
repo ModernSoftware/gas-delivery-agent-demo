@@ -25,6 +25,9 @@
     "test:checkout": "node --env-file-if-exists=.env scripts/test-mcp.mjs --checkout",
     "checkout": "node --env-file-if-exists=.env scripts/checkout.mjs",
     "test:web-checkout": "node --env-file-if-exists=.env scripts/test-web-checkout.mjs",
+    "simulation": "node --env-file-if-exists=.env scripts/simulate.mjs",
+    "test:tracking": "node --env-file-if-exists=.env scripts/test-web-checkout.mjs --tracking",
+    "test:tracking:browser": "node --env-file-if-exists=.env scripts/test-web-checkout.mjs --tracking --browser",
     "test:web-checkout:browser": "node --env-file-if-exists=.env scripts/test-web-checkout.mjs --browser"
   },
   "devDependencies": {

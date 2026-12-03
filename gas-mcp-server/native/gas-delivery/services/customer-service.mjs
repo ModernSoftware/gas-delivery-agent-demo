@@ -62,6 +62,64 @@ export function createCustomerService(pool) {
   });
 
   return {
+    async getOrderTracking(actor, args, call) {
+      if (!args || Object.keys(args).length !== 1 || typeof args.reference !== 'string'
+          || !/^(ORD|SEG)-DEMO-[0-9]{4}$/.test(args.reference))
+        return failure('INVALID_INPUT', 'Indica un número de pedido o seguimiento válido.');
+
+      return read(actor, call, false, async client => {
+        const { rows } = await client.query(`
+          SELECT o.id, o.tracking_number, o.status, o.address_snapshot,
+                 a.driver_id, d.display_name, a.route, a.position, a.progress::float8,
+                 a.assigned_tick, a.departure_tick, a.arrival_tick, a.zone_geometry,
+                 EXISTS (SELECT 1 FROM gas_demo.order_requests r WHERE r.order_id=o.id) AS eligible
+          FROM gas_demo.orders o
+          LEFT JOIN gas_demo.delivery_assignments a ON a.order_id=o.id
+          LEFT JOIN gas_demo.simulation_drivers d ON d.id=a.driver_id
+          WHERE o.customer_id=$1 AND (o.id=$2 OR o.tracking_number=$2)
+        `, [actor.customerId, args.reference]);
+        const order = rows[0];
+        if (!order)
+          return failure('ORDER_NOT_FOUND', 'No se encontró ese pedido entre tus pedidos.');
+
+        const state = (await client.query(`
+          SELECT s.tick, s.paused, s.heartbeat_at, m.demo_now,
+                 NOT s.paused AND clock_timestamp()-s.heartbeat_at > interval '15 seconds' AS stale
+          FROM gas_demo.simulation_state s CROSS JOIN gas_demo.demo_metadata m
+          WHERE s.id AND m.scenario_id='montevideo-v1' AND m.synthetic
+        `)).rows[0];
+        if (!state)
+          throw new Error('Inicializa la simulación local.');
+
+        const at = tick => new Date(state.demo_now.getTime() + tick * 60000).toISOString();
+        return success({
+          synthetic: true,
+          orderId: order.id,
+          trackingNumber: order.tracking_number,
+          status: order.status,
+          reason: order.driver_id ? 'scheduled' : order.eligible ? 'waiting' : 'historical',
+          simulation: {
+            tick: state.tick, now: at(state.tick), paused: state.paused,
+            stale: state.stale, updatedAt: state.heartbeat_at.toISOString()
+          },
+          delivery: order.driver_id ? {
+            driver: { id: order.driver_id, name: order.display_name },
+            // This assignment's snapshot, never the driver's next customer's position.
+            position: order.position, route: order.route, zone: order.zone_geometry,
+            destination: {
+              label: order.address_snapshot.label,
+              latitude: order.address_snapshot.latitude,
+              longitude: order.address_snapshot.longitude
+            },
+            progress: order.progress,
+            assignedAt: at(order.assigned_tick), departureAt: at(order.departure_tick),
+            scheduledArrival: at(order.arrival_tick),
+            remainingSimulatedMinutes: Math.max(0, order.arrival_tick - state.tick)
+          } : null
+        });
+      });
+    },
+
     async getMyProfile(actor, call) {
       return read(actor, call, true, async (client, customer) => {
         const addresses = await client.query(`

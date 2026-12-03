@@ -86,14 +86,15 @@ async def local_transport(url):
             yield streams
 
 
-def connect(url, *, checkout=False, application=False):
+def connect(url, *, checkout=False, application=False, tracking=False):
     local_url(url)
 
     return MCPClient(
         lambda: local_transport(url),
         startup_timeout=10,
         tool_filters={'allowed': sorted(READ_TOOLS | ({'quote_order'} if checkout else set())
-                                        | ({'create_order'} if application else set()))},
+                                        | ({'create_order'} if application else set())
+                                        | ({'get_order_tracking'} if tracking else set()))},
         application_name='gas-delivery-demo-agent',
         application_version='0.1.0'
     )
@@ -157,14 +158,15 @@ class Context:
     policy: dict
     profile: dict
     checkout: bool = False
+    tracking: bool = False
 
 
-def preflight(client, *, checkout=False):
+def preflight(client, *, checkout=False, tracking=False):
     tools = collect_pages(client.list_tools_sync)
 
-    expected = READ_TOOLS | ({'quote_order'} if checkout else set())
+    expected = READ_TOOLS | ({'quote_order'} if checkout else set()) | ({'get_order_tracking'} if tracking else set())
     if {tool.tool_name for tool in tools} != expected or len(tools) != len(expected):
-        raise DemoError('Revisa las herramientas de lectura y, con --checkout, quote_order en Forge.')
+        raise DemoError('Revisa las herramientas de lectura, quote_order (--checkout) y get_order_tracking (--tracking) en Forge. Consulta Workshop 10 para seguimiento.')
 
     resources = collect_pages(client.list_resources_sync, 'resources')
     policy_resource = next((item for item in resources if str(item.uri) == POLICY_URI), None)
@@ -182,15 +184,16 @@ def preflight(client, *, checkout=False):
     try:
         policy = json.loads(result.contents[0].text)
         valid = (
-            policy['version'] in {1, 2} and policy['synthetic'] is True
+            policy['version'] in {1, 2, 3} and policy['synthetic'] is True
             and policy['currency'] == 'UYU' and policy['money']['minorUnitsPerMajor'] == 100
             and policy['timezone'] == 'America/Montevideo' and policy['locale'] == 'es-UY'
             and all(policy['capabilities'][key] is False
                     for key in ['cancellation', 'payments', 'liveGps'])
             and ((policy['version'] == 1 and not checkout and policy['capabilities']['orderPlacement'] is False)
-                 or (policy['version'] == 2 and policy['capabilities']['orderPlacement'] is True
+                 or (policy['version'] in {2, 3} and policy['capabilities']['orderPlacement'] is True
                      and policy['capabilities']['quotes'] is True
                      and policy['confirmation'] == 'application_only'))
+            and (not tracking or (policy['version'] == 3 and policy['capabilities'].get('simulatedTracking') is True))
         )
     except (ValueError, KeyError, TypeError):
         valid = False
@@ -206,7 +209,7 @@ def preflight(client, *, checkout=False):
 
     render_prompt(client, 'Comprobar conexión sin invocar un modelo.')
 
-    return Context(tools, policy, read_profile(client), checkout)
+    return Context(tools, policy, read_profile(client), checkout, tracking)
 
 
 class ToolBudget(HookProvider):
@@ -278,7 +281,8 @@ class Conversation:
         self.max_turns = max_turns
         self.timeout = timeout
         schemas = {tool.tool_name: tool.tool_spec['inputSchema']['json'] for tool in context.tools}
-        self.budget = ToolBudget(max_calls, trace, schemas, READ_TOOLS | ({'quote_order'} if context.checkout else set()))
+        self.budget = ToolBudget(max_calls, trace, schemas, READ_TOOLS | ({'quote_order'} if context.checkout else set())
+                                | ({'get_order_tracking'} if context.tracking else set()))
         self.reset()
 
     def timeout_message(self):
@@ -318,6 +322,10 @@ class Conversation:
                        'Si faltan datos, no cotices todavía. Nunca uses create_order. '
                        'Una cotización es una propuesta, incluso si el usuario dice confirmar en el chat. '
                        'Solo la aplicación autoriza desde el botón de confirmación; no tienes esa herramienta.')
+        if self.context.tracking:
+            system += ('\nPara seguimiento usa get_order_tracking con el número ORD o SEG del pedido propio. '
+                       'Si falta el número, consulta list_my_orders. Solo esa herramienta aporta coordenadas y tiempos '
+                       'de simulación; nunca son GPS ni ETA reales. No puedes avanzar ni reiniciar el simulador.')
         self.agent = Agent(
             model=self.model,
             tools=self.context.tools,

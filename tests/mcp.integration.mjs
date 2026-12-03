@@ -20,7 +20,8 @@ test('guidance discovery, resource URI and rendered prompt agree', { timeout: 30
     assert.equal(policy.synthetic, true);
     assert.equal(policy.money.minorUnitsPerMajor, 100);
     assert.equal(policy.scenarioClockTool, 'get_my_profile');
-    assert.equal(policy.version, 2);
+    assert.equal(policy.version, 3);
+    assert.equal(policy.capabilities.simulatedTracking, true);
     assert.equal(policy.confirmation, 'application_only');
     assert.equal(policy.capabilities.quotes, true);
     assert.equal(policy.capabilities.orderPlacement, true);
