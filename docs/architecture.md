@@ -2,9 +2,9 @@
 
 ## Implemented now
 
-Node standard-library scripts manage PostgreSQL 17 through Docker Compose on loopback. The database stores five synthetic customers, five base addresses (eight after the optional coverage fixtures), two rectangular demonstration zones, five products, current available stock and 25 orders with items/events. One Forge-authored native source exposes five tools, a JSON policy resource and a Spanish prompt through MCP.
+Node standard-library scripts manage PostgreSQL 17 through Docker Compose on loopback. The database stores five synthetic customers, five base addresses (eight after the optional coverage fixtures), two rectangular demonstration zones, five products, current available stock and 25 orders with items/events. One Forge-authored native source exposes seven tools, a JSON policy resource and a Spanish prompt through MCP; Workshop 10 adds an eighth tracking binding manually.
 
-The fixture generator creates stable historical records from one fixed clock. Database constraints catch malformed money, quantities, foreign keys and address/customer mismatches. Customer services scope reads to an explicit local actor and preserve historical prices/address snapshots. Trusted JWT identity and transactional order creation remain later work; the local selector and database constraints do not secure a public service.
+The fixture generator creates stable historical records from one fixed clock. Database constraints catch malformed money, quantities, foreign keys and address/customer mismatches. Customer services scope reads to an explicit local actor and preserve historical prices/address snapshots. Transactional local orders and idempotent confirmation are implemented; trusted JWT identity remains later work. The local selector and database constraints do not secure a public service.
 
 ## Local agent flow
 
@@ -20,11 +20,11 @@ flowchart TD
   P --> D
 ```
 
-Forge remains a trusted local authoring/testing workbench. Its Node/Python native workers run application code. Node provides catalog/customer history and guidance; Python checks coverage. Commercial transactions, dispatch and ETA simulation are later additions. All helpers stay within one native source so it can be exported.
+Forge remains a trusted local authoring/testing workbench. Its Node/Python native workers run application code. Node provides catalog/customer history and guidance; Python checks coverage. Checkout is fictitious and application-confirmed. Workshop 10 adds a separate Python operator for dispatch and a Node tracking read; its schedule is simulated, never a real ETA. All helpers stay within one native source so it can be exported.
 
 The CLI explicitly reads `mcpack://gas-delivery/demo_policy` and retrieves `gas_delivery_assistant(question)`; registering tools alone does not provide that content. It exposes an exact read-only tool allowlist to Strands, bounds execution and keeps each conversation in its own process memory. The CLI has a model-free connection check and a model-free scenario verifier. Live inference requires explicit provider/model selection; hosted inference can cost money without hosting the agent in AWS. The Spanish website reuses the same Conversation class through a local Python backend.
 
-`presentation.py` renders only this question's successful structured MCP results, plus allowlisted business-error messages. These standard fact views replace model-authored factual prose: they preserve historical line prices and payment status, use integer money formatting and IANA time-zone conversion, and never infer an ETA or permission to write. Personal results explicitly name the server-selected customer, so a profile read cannot be presented as proof of someone else's registration. `answer_policy.py` supplies fixed greetings/guidance when no tool evidence exists; unrestricted model text is never the fallback. The provider's original conversation remains intact. This is a deliberately constrained read-only presentation layer, not a general verifier of arbitrary model claims; tool choice and conversational usefulness still need live evaluation.
+`presentation.py` renders only this question's successful structured MCP results, plus allowlisted business-error messages. These standard fact views replace model-authored factual prose: they preserve historical line prices and payment status, use integer money formatting and IANA time-zone conversion, and never infer an ETA or permission to write. Personal results explicitly name the server-selected customer, so a profile read cannot be presented as proof of someone else's registration. `answer_policy.py` supplies fixed greetings/guidance when no tool evidence exists; unrestricted model text is never the fallback. The provider's original conversation remains intact. This is a deliberately constrained presentation layer, not a general verifier of arbitrary model claims; tool choice and conversational usefulness still need live evaluation.
 
 For explicit Spanish questions about own orders in progress, a small presentation selector requests a fresh first history page when the model omitted it, then reuses the normal bounded pagination. It recognizes phrases such as `tengo algún pedido en curso` and `mis pedidos activos`; it does not establish identity or permission. Every read is still scoped by the MCP server, and unfamiliar wording with no tool result gets the safe fallback. Confirmed, assigned and out-for-delivery states are active; delivered/cancelled are terminal. An empty active set is called complete only after a complete root-based history with recognized statuses. Partial/cursor-only history or unknown statuses never establish absence. This recovery does not add an extra model inference call or change the MCP contracts.
 
@@ -42,7 +42,7 @@ Later, the standalone MCPack host validates JWTs and carries a trusted per-invoc
 
 Export the actual native source, install its locked dependencies, prove it runs with Forge stopped, then containerize that artifact. Terraform will provision an authenticated HTTPS MCP service and durable data for a bounded AWS rehearsal. A locally running Strands agent may call Bedrock inference and the AWS MCP endpoint; hosting the agent itself in AWS is a separate choice.
 
-No cloud infrastructure, JWT verifier, delivery simulator or website is implemented yet. There is no deployment toggle that can make the synthetic identity safe for public use.
+Cloud infrastructure and trusted JWT identity are not implemented yet. The website, checkout and local delivery simulation remain loopback-only. There is no deployment toggle that can make the synthetic identity safe for public use.
 
 ## Spanish web boundary
 
@@ -55,7 +55,7 @@ The web listener is fixed to localhost. Host/Origin checks, same-origin framing,
 
 `agent/web.py --checkout` exposes `quote_order` alongside the five read tools to Strands. A separate application MCP client invokes `create_order` only after the same-origin, CSRF-protected confirmation route receives the current session's opaque review ID. Neither browser nor model supplies identity, money, retry keys or signatures. Structured quotes and receipts determine visible Spanish output.
 
-Before mutation, `agent/checkout.py` commits a signed request to ignored local SQLite storage. Unknown outcomes retain that request and block replacement/reset; explicit recovery reuses it, including after backend restart with the same browser cookie, customer, endpoint and journal. PostgreSQL idempotency remains authoritative. A later recovery error cannot prove that an earlier lost response did not commit, so it does not release the unresolved guard. This is a local lab capability boundary, not authentication for public deployment. Default CLI/web remain read-only; policy version 2 describes available server capabilities and application-only confirmation.
+Before mutation, `agent/checkout.py` commits a signed request to ignored local SQLite storage. Unknown outcomes retain that request and block replacement/reset; explicit recovery reuses it, including after backend restart with the same browser cookie, customer, endpoint and journal. PostgreSQL idempotency remains authoritative. A later recovery error cannot prove that an earlier lost response did not commit, so it does not release the unresolved guard. This is a local lab capability boundary, not authentication for public deployment. Default CLI/web remain read-only; policy version 3 describes available server capabilities, optional simulated tracking and application-only confirmation.
 
 ## Local dispatch and tracking (Workshop 10)
 
