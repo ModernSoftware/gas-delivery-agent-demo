@@ -33,6 +33,10 @@ Local validation of this correction passed: eight MCP integration tests, 64 agen
 
 ## Remaining acceptance and next milestone
 
-The supplied transcript does not include the new tracking flow against an independently exported pack with Forge stopped. Keep that acceptance separate from repository CI and from earlier Workshop 6 export evidence. Record the source commit, archive hash and one assigned/moving/delivered order when it is completed.
+The follow-up rehearsal completed the independent export acceptance. Diego reports Forge was stopped while the extracted pack in `C:/gas` ran on `localhost:5174`, and that he created an order and tracked it through delivery. Export preparation shows root/pack `npm ci`, Python 3.12 environment/requirements, an export-local `CHECKOUT_PYTHON`, successful manifest validation, and the HTTP listener on IPv6 loopback. The two npm installs reported zero vulnerabilities for those installed dependency sets; this does not supersede the separate Forge workbench audit.
+
+The follow-up transcript confirms tracking preflight against port 5174 (six read tools), Nova web checkout against that endpoint, eight MCP checks, 64 passing agent checks with 17 expected skips, and database invariants with five customers and 28 orders/items. The supplied map image shows Lucía at 88% simulation progress, one simulated minute remaining, and explicit fictional-route/no-real-ETA labels. The image captures transit; completed delivery is Diego's reported observation, not independently established by that frame.
+
+PR #18's reviewed code is `39fa82bf4376f006e10761a9d3318cdc01b22af2`; its push/PR CI runs passed. The follow-up did not include an archive hash or the new order ID, so those artifact identifiers are not claimed here. Workshop 10 is accepted and ready to merge; those optional provenance details can be added to the final article/video rehearsal.
 
 Next is gas issue #8: trusted per-invocation identity in MCPack across Node/Python, tools/resources/prompts and concurrent calls, followed by Forge/export integration and Cognito mapping. The Forge audit findings tracked in ModernSoftware/modern-mcp-forge#43 remain part of that framework security gate before promoted releases or public AWS hosting.
