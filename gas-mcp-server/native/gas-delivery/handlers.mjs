@@ -40,6 +40,9 @@ export function createWorker(context) {
 
   return {
     tools: {
+      async get_order_tracking(args, call) {
+        return customerService.getOrderTracking(localActor, args, call);
+      },
       async quote_order(args, call) {
         return orderService.quoteOrder(localActor, args, call);
       },

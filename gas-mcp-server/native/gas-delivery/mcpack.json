@@ -201,6 +201,26 @@
         "additionalProperties": false
       },
       "description": "Crea un pedido ficticio a partir de una cotización confirmada por el checkout local. Requiere autorización de la aplicación y una clave de idempotencia; no acepta identidad, precios ni aprobación por chat."
+    },
+    {
+      "name": "get_order_tracking",
+      "worker": "main",
+      "handler": "get_order_tracking",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "pattern": "^(ORD|SEG)-DEMO-[0-9]{4}$",
+            "description": "Número de pedido ORD-DEMO-0000 o seguimiento SEG-DEMO-0000 del cliente actual."
+          }
+        },
+        "required": [
+          "reference"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Consulta el estado, la ruta y la posición simulada de un pedido del cliente actual. Acepta su número de pedido o seguimiento; no es GPS ni ETA real."
     }
   ],
   "resources": [

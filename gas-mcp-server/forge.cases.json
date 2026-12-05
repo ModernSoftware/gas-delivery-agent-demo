@@ -1251,6 +1251,178 @@
       },
       "id": "c6e0ea5c-3333-4977-b199-1725985d8ac3",
       "schemaHash": "ba50cb31d9f6ccb3a8642ad152faee38e4e57e9d9d49a72fa6fde1f994731b1a"
+    },
+    {
+      "name": "own-historical-order",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_order_tracking",
+      "arguments": {
+        "reference": "ORD-DEMO-0025"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent/orderId",
+            "value": "ORD-DEMO-0025"
+          },
+          {
+            "path": "/structuredContent/reason",
+            "value": "historical"
+          },
+          {
+            "path": "/structuredContent/delivery",
+            "value": null
+          }
+        ]
+      },
+      "id": "990f5745-a520-47ea-947f-384c6cba85e2",
+      "schemaHash": "8851f7ae60aace842f149bcba0fd9f95bb4598a342cf0cb5d0054c639a67abc2"
+    },
+    {
+      "name": "same-tracking-number",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_order_tracking",
+      "arguments": {
+        "reference": "SEG-DEMO-0025"
+      },
+      "expect": {
+        "mode": "success",
+        "fields": [
+          {
+            "path": "/structuredContent/orderId",
+            "value": "ORD-DEMO-0025"
+          },
+          {
+            "path": "/structuredContent/reason",
+            "value": "historical"
+          },
+          {
+            "path": "/structuredContent/delivery",
+            "value": null
+          }
+        ]
+      },
+      "id": "6c577e0a-515d-4a6f-924c-7c306970a2ea",
+      "schemaHash": "8851f7ae60aace842f149bcba0fd9f95bb4598a342cf0cb5d0054c639a67abc2"
+    },
+    {
+      "name": "foreign-order",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_order_tracking",
+      "arguments": {
+        "reference": "ORD-DEMO-0002"
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "ORDER_NOT_FOUND"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "No se encontró ese pedido entre tus pedidos."
+          }
+        ]
+      },
+      "id": "6f3bae8a-fee6-4a6c-8f5f-60f92daf78f7",
+      "schemaHash": "8851f7ae60aace842f149bcba0fd9f95bb4598a342cf0cb5d0054c639a67abc2"
+    },
+    {
+      "name": "foreign-tracking-number",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_order_tracking",
+      "arguments": {
+        "reference": "SEG-DEMO-0002"
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "ORDER_NOT_FOUND"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "No se encontró ese pedido entre tus pedidos."
+          }
+        ]
+      },
+      "id": "a556da8a-6fcc-460d-bbe8-3c9d274d5be9",
+      "schemaHash": "8851f7ae60aace842f149bcba0fd9f95bb4598a342cf0cb5d0054c639a67abc2"
+    },
+    {
+      "name": "unknown-number",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_order_tracking",
+      "arguments": {
+        "reference": "SEG-DEMO-9999"
+      },
+      "expect": {
+        "mode": "tool-error",
+        "fields": [
+          {
+            "path": "/structuredContent/code",
+            "value": "ORDER_NOT_FOUND"
+          },
+          {
+            "path": "/structuredContent/message",
+            "value": "No se encontró ese pedido entre tus pedidos."
+          }
+        ]
+      },
+      "id": "c62f288e-f31c-49b7-b07f-303c434cf8f0",
+      "schemaHash": "8851f7ae60aace842f149bcba0fd9f95bb4598a342cf0cb5d0054c639a67abc2"
+    },
+    {
+      "name": "missing-reference",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_order_tracking",
+      "arguments": {},
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/reference"
+      },
+      "id": "34bdf9aa-9c6e-42b9-b257-afd674191378",
+      "schemaHash": "8851f7ae60aace842f149bcba0fd9f95bb4598a342cf0cb5d0054c639a67abc2"
+    },
+    {
+      "name": "invalid-input-format",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_order_tracking",
+      "arguments": {
+        "reference": "anything"
+      },
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/reference"
+      },
+      "id": "02f9f0b7-8e30-47e1-81a8-efba29dbdfba",
+      "schemaHash": "8851f7ae60aace842f149bcba0fd9f95bb4598a342cf0cb5d0054c639a67abc2"
+    },
+    {
+      "name": "forged-customer",
+      "source": "gas-delivery",
+      "sourceKind": "native",
+      "tool": "get_order_tracking",
+      "arguments": {
+        "reference": "ORD-DEMO-0025",
+        "customer_id": "customer-b"
+      },
+      "expect": {
+        "mode": "invalid-input",
+        "path": "/customer_id"
+      },
+      "id": "1c84d5b8-a99e-4b36-96da-f5ab43049fe3",
+      "schemaHash": "8851f7ae60aace842f149bcba0fd9f95bb4598a342cf0cb5d0054c639a67abc2"
     }
   ]
 }
