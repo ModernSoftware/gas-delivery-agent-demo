@@ -78,6 +78,9 @@ jobs:
           docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U demo -d gas_delivery_demo -c "UPDATE gas_demo.inventory SET available=11 WHERE sku='EX-ACERO-13';"
           npm run db:migrate
           npm run db:seed
+          # Regression: baseline suites must pass after workshop stock has changed.
+          npm run test:mcp
+          npm run test:agent
           docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U demo -d gas_delivery_demo -c "DO \$check\$ BEGIN IF (SELECT available FROM gas_demo.inventory WHERE sku='EX-ACERO-13') <> 11 THEN RAISE EXCEPTION 'Seed overwrote user work'; END IF; END \$check\$;"
           npm run db:verify
       - name: Verify deliberate reset

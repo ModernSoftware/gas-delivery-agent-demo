@@ -155,7 +155,7 @@ npm run test:tracking
 npm run test:tracking:browser
 ```
 
-Tracking tests run in a disposable schema and use no paid inference. Before your binding exists they inject the documented binding **only into a temporary copy**, so passing CI is not a substitute for your Forge authoring/Inspector rehearsal. Once you save it, tests use your declaration and handler. Browser checks use installed Chrome; CI retains screenshots. Existing order counts in your live workshop database may exceed the original 25 after purchases.
+All listed MCP/agent integration suites use disposable seeded schemas, including the older `test:mcp` and `test:agent` baselines. You can run them after purchases and delivery simulation; no workshop reset is needed. Tracking tests use no paid inference. Before your binding exists they inject the documented binding **only into a temporary copy**, so passing CI is not a substitute for your Forge authoring/Inspector rehearsal. Once you save it, tests use your declaration and handler. Browser checks use installed Chrome; CI retains screenshots. Existing order counts in your live workshop database may exceed the original 25 after purchases.
 
 Export through Forge with helper/peripheral files included. Keep `services/customer-service.mjs`, the checkout service dependencies, `guidance.mjs`, Python coverage files and requirements. Do not export `.env`, journals, virtual environments, operator test helpers or credentials. The Python operator is a repository CLI, not a registered MCP tool; `services/dispatch.py` is not required in the serving artifact. Migrations and the operator stay in this demo repository.
 

@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
-import { readFile, writeFile, unlink } from 'node:fs/promises';
-import { randomUUID, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { serveHttp } from '@modern-software/mcpack';
 import { localConfig } from './lib/local-config.mjs';
+import { createIsolatedPack } from '../tests/support/isolated-pack.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const source = new URL('../gas-mcp-server/native/gas-delivery/', import.meta.url);
@@ -14,10 +14,9 @@ const nativePython = process.env.MCP_TEST_PYTHON
   ? resolve(root, process.env.MCP_TEST_PYTHON)
   : fileURLToPath(new URL(interpreter, source));
 const agentPython = fileURLToPath(new URL(`../agent/${interpreter}`, import.meta.url));
-const temporary = new URL(`.mcpack-test-${randomUUID()}.json`, source);
 const browserTest = process.argv.includes('--browser');
 let server;
-let created = false;
+let isolated;
 
 try {
   localConfig();
@@ -25,21 +24,14 @@ try {
   if (!existsSync(nativePython) || !existsSync(agentPython))
     throw new Error('Install the native Python requirements and run uv sync --project agent --locked first.');
 
-  const manifest = JSON.parse(await readFile(new URL('mcpack.json', source), 'utf8'));
-
-  for (const worker of Object.values(manifest.workers)) {
-    if (worker.runtime === 'python')
-      worker.executable = nativePython;
-  }
-
-  await writeFile(temporary, JSON.stringify(manifest), { flag: 'wx', mode: 0o600 });
-  created = true;
+  isolated = await createIsolatedPack(nativePython);
+  console.log('Agent checks use an isolated seed; workshop orders and stock are preserved.');
 
   // Only this test process selects customer-a; .env and Forge remain unchanged.
   process.env.DEMO_CUSTOMER_ID = 'customer-a';
   process.env.CHECKOUT_SECRET = randomBytes(32).toString('hex');
   process.env.CHECKOUT_PYTHON = nativePython;
-  server = await serveHttp(fileURLToPath(temporary), {
+  server = await serveHttp(isolated.manifestPath, {
     host: '127.0.0.1',
     port: 0,
     diagnostic: () => {}
@@ -72,7 +64,6 @@ try {
   try {
     await server?.close();
   } finally {
-    if (created)
-      await unlink(temporary);
+    await isolated?.close();
   }
 }

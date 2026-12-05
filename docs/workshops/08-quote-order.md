@@ -170,17 +170,15 @@ Order/event dates use the fixed `demoNow` so historical agent questions remain c
 
 ## 6. Checks, export and handoff
 
-`npm run test:checkout` always uses disposable test data. The earlier MCP/agent/verifier/browser baselines expect the original seven owned orders and original catalog stock. Run those **before manual creation**, or deliberately reset your disposable demo when you want the original baseline back:
+`npm run test:checkout`, `test:mcp`, `test:agent` and `test:web` use disposable seeded schemas. Run them before or after manual purchases; no reset is required:
 
 ```sh
-npm run db:reset -- --confirm=gas-delivery-demo-local
-npm run db:coverage-fixtures
 npm run test:mcp
 npm run test:agent
 npm run test:web
 ```
 
-Reset destroys your quotes/orders/idempotency records and restores fixture stock; it is not a required completion step. Delete obsolete local retry files after a reset so they cannot be mistaken for recoverable requests. `db:seed` alone does not reset anything.
+The separate `agent/verify.py` command checks the original seven-order scenario on the supplied endpoint, so use it for a pristine baseline. `db:seed` preserves your work and does not restore that baseline. A deliberate `db:reset -- --confirm=gas-delivery-demo-local` destroys workshop orders, quotes, dispatch and idempotency records; it is not a test prerequisite. Do not reset while checkout outcomes are unresolved.
 
 At the Workshop 8 milestone, keep the agent's five-tool allowlist, resource and prompt read-only. Workshop 9 updates the policy to version 2 and adds quotation only when the web starts with `--checkout`. The resource currently describes the chat's allowed capabilities. Direct local checkout is a separate explicitly confirmed client. It can create orders which chat can then read; chat must still say it cannot create them. We will update the capability policy and add an agent quote view plus UI confirmation together in the next increment. Model retries and prompt instructions must never be the approval mechanism.
 
