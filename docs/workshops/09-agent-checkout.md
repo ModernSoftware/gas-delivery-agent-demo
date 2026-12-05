@@ -29,7 +29,7 @@ npm run test:web-checkout:browser
 
 Use the native Python environment from Workshop 8, with its `requirements.txt` installed. The new checkout suites use a disposable SQL schema and freshly created quotes. They replay all 39 authored Forge cases through MCP and do not change your interactive orders/stock. The browser command uses installed Chrome/Chromium; set `CHROME_BIN` if discovery fails. All automated checks use scripted model events, with no paid inference.
 
-The older `test:mcp`, `test:agent`, `test:web` and `agent/verify.py` baseline checks still expect the original seven owned orders and catalog stock. Run them before manual writes or on a deliberately reset baseline. A reset is **not** required for this workshop and erases your orders and retry records.
+`test:mcp`, `test:agent` and `test:web` use disposable seeded schemas and can run after manual purchases. The separate `agent/verify.py` command still checks the original seven-order baseline on its supplied endpoint. A reset is **not** required for this workshop or the npm tests and erases your orders and retry records.
 
 Open the same project in Forge and **Reload files & restart sources**. Inspect the resource and prompt:
 

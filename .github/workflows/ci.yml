@@ -9,7 +9,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,6 +47,7 @@ jobs:
       - run: npm run test:mcp
       - run: npm run test:checkout
       - run: npm run test:web-checkout
+      - run: npm run test:tracking
       - name: Check Strands and real MCP HTTP without paid inference
         run: npm run test:agent
       - name: Check Spanish website in Chrome with a scripted model and real MCP
@@ -60,6 +61,10 @@ jobs:
         env:
           GAS_WEB_SCREENSHOTS: ${{ runner.temp }}/gas-web/checkout
         run: npm run test:web-checkout:browser
+      - name: Check simulated tracking without model calls
+        env:
+          GAS_WEB_SCREENSHOTS: ${{ runner.temp }}/gas-web/tracking
+        run: npm run test:tracking:browser
       - name: Save website review screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -73,6 +78,9 @@ jobs:
           docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U demo -d gas_delivery_demo -c "UPDATE gas_demo.inventory SET available=11 WHERE sku='EX-ACERO-13';"
           npm run db:migrate
           npm run db:seed
+          # Regression: baseline suites must pass after workshop stock has changed.
+          npm run test:mcp
+          npm run test:agent
           docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U demo -d gas_delivery_demo -c "DO \$check\$ BEGIN IF (SELECT available FROM gas_demo.inventory WHERE sku='EX-ACERO-13') <> 11 THEN RAISE EXCEPTION 'Seed overwrote user work'; END IF; END \$check\$;"
           npm run db:verify
       - name: Verify deliberate reset

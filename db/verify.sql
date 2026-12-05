@@ -27,6 +27,13 @@ BEGIN
     WHERE e.occurred_at<o.created_at OR e.occurred_at>o.updated_at) THEN
     RAISE EXCEPTION 'Event outside order timeline';
   END IF;
+  IF EXISTS (SELECT 1 FROM gas_demo.delivery_assignments a JOIN gas_demo.orders o ON o.id=a.order_id
+    WHERE (a.completed AND (o.status <> 'delivered' OR a.progress <> 1))
+       OR (NOT a.completed AND o.status NOT IN ('assigned','out_for_delivery'))
+       OR a.units <> (SELECT sum(quantity) FROM gas_demo.order_items WHERE order_id=a.order_id)
+       OR NOT EXISTS (SELECT 1 FROM gas_demo.order_requests WHERE order_id=a.order_id)) THEN
+    RAISE EXCEPTION 'Simulation assignment differs from persisted checkout/order state';
+  END IF;
 END $verify$;
 SELECT 'Database checks passed' AS result,
   (SELECT count(*) FROM gas_demo.customers) AS customers,

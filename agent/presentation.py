@@ -143,6 +143,9 @@ def history_view(data, history, active_only=False):
 
 
 def fact_view(name, data, history, active_only=False):
+    if name == 'get_order_tracking':
+        from tracking import tracking_view
+        return tracking_view(data)
     if name == 'get_order':
         return order_view(data['order'])
     if name == 'list_my_orders':

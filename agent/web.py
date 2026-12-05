@@ -23,6 +23,7 @@ import uvicorn
 from client import Conversation, DemoError, MAX_MESSAGES, MAX_QUESTION_CHARS, connect, preflight
 from main import build_model, timeout_seconds
 from checkout import Checkout
+from tracking import Tracking
 
 STATIC = Path(__file__).with_name('static')
 COOKIE = 'gas_demo_session'
@@ -39,6 +40,7 @@ class Session:
         self.lock = threading.Lock()
         self.conversation = None
         self.transcript = []
+        self.last_tracking = float('-inf')
 
 
 class SessionStore:
@@ -129,7 +131,7 @@ async def body_json(request, expected):
 
 
 def create_app(client, context, model_factory, *, port=8080, provider='ollama', timeout=90, trace=False,
-               store=None, checkout=None):
+               store=None, checkout=None, tracking=None):
     store = store or SessionStore()
     store.restore = checkout.can_restore if checkout else None
     slots = threading.BoundedSemaphore(2)
@@ -155,6 +157,7 @@ def create_app(client, context, model_factory, *, port=8080, provider='ollama', 
                 'maxQuestions': MAX_MESSAGES,
                 'paidInference': provider in {'bedrock', 'anthropic'},
                 'checkoutEnabled': checkout is not None,
+                'trackingEnabled': tracking is not None,
                 'checkout': checkout.current(session.owner) if checkout else None
             })
             response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True,
@@ -247,9 +250,37 @@ def create_app(client, context, model_factory, *, port=8080, provider='ollama', 
             slots.release()
             session.lock.release()
 
+    async def track(request):
+        session = authenticated(request)
+        if tracking is None:
+            raise HTTPException(404, 'El seguimiento no está habilitado. Usa --tracking después del Workshop 10.')
+        data = await body_json(request, {'reference'})
+        if not session.lock.acquire(blocking=False):
+            raise HTTPException(409, 'Hay una consulta en curso. Vuelve a intentar en unos segundos.')
+        if not slots.acquire(blocking=False):
+            session.lock.release()
+            raise HTTPException(429, 'El seguimiento está ocupado. Vuelve a intentar.')
+        try:
+            now = store.clock()
+            if now - session.last_tracking < 1:
+                raise HTTPException(429, 'Espera un segundo entre consultas de seguimiento.')
+            session.last_tracking = now
+            result = await run_in_threadpool(tracking.read, data['reference'])
+            return JSONResponse({'tracking': result})
+        except DemoError as error:
+            return JSONResponse({'error': str(error)}, status_code=422)
+        except HTTPException:
+            raise
+        except Exception:
+            return JSONResponse({'error': 'No se pudo actualizar el seguimiento. Se ocultaron las coordenadas anteriores.'}, status_code=502)
+        finally:
+            slots.release()
+            session.lock.release()
+
     async def public_file(request):
         path = {'/': 'index.html', '/chat': 'chat.html', '/assets/site.css': 'site.css',
-                '/assets/chat.js': 'chat.js', '/assets/landing.js': 'landing.js'}[request.url.path]
+                '/assets/chat.js': 'chat.js', '/assets/landing.js': 'landing.js',
+                '/tracking': 'tracking.html', '/assets/tracking.js': 'tracking.js'}[request.url.path]
         return FileResponse(STATIC / path)
 
     async def http_error(request, error):
@@ -257,9 +288,10 @@ def create_app(client, context, model_factory, *, port=8080, provider='ollama', 
         return JSONResponse({'error': message}, status_code=error.status_code)
 
     routes = [Route(path, public_file) for path in ['/', '/chat', '/assets/site.css',
-                                                   '/assets/chat.js', '/assets/landing.js']]
+                                                   '/assets/chat.js', '/assets/landing.js', '/tracking', '/assets/tracking.js']]
     routes += [Route('/api/session', bootstrap), Route('/api/chat', chat, methods=['POST']),
                Route('/api/reset', reset, methods=['POST']),
+               Route('/api/tracking', track, methods=['POST']),
                Route('/api/checkout/confirm', checkout_action, methods=['POST']),
                Route('/api/checkout/discard', checkout_action, methods=['POST'])]
     app = Starlette(routes=routes, exception_handlers={HTTPException: http_error}, max_body_size=MAX_BODY_BYTES)
@@ -288,6 +320,7 @@ def main(argv=None):
     parser.add_argument('--model-timeout', type=timeout_seconds, default=60)
     parser.add_argument('--trace', action='store_true')
     parser.add_argument('--checkout', action='store_true', help='Habilita cotizaciones y confirmación explícita local.')
+    parser.add_argument('--tracking', action='store_true', help='Habilita seguimiento simulado de pedidos propios.')
     parser.add_argument('--checkout-db', default='local-data/web-checkout.sqlite3')
     args = parser.parse_args(argv)
     logging.disable(logging.CRITICAL)
@@ -308,15 +341,19 @@ def main(argv=None):
             )
 
         with ExitStack() as stack:
-            client = stack.enter_context(connect(args.mcp_url, checkout=args.checkout))
-            context = preflight(client, checkout=args.checkout)
+            client = stack.enter_context(connect(args.mcp_url, checkout=args.checkout, tracking=args.tracking))
+            context = preflight(client, checkout=args.checkout, tracking=args.tracking)
             checkout = None
+            tracking = None
             if args.checkout:
                 private = stack.enter_context(connect(args.mcp_url, application=True))
                 checkout = Checkout(private, context.profile['customer']['customerId'], args.mcp_url,
                                     os.environ.get('CHECKOUT_SECRET'), args.checkout_db)
+            if args.tracking:
+                reader = stack.enter_context(connect(args.mcp_url, tracking=True))
+                tracking = Tracking(reader, context.profile['customer']['customerId'])
             app = create_app(client, context, model_factory, port=args.port, provider=args.provider,
-                             timeout=args.question_timeout, trace=args.trace, checkout=checkout)
+                             timeout=args.question_timeout, trace=args.trace, checkout=checkout, tracking=tracking)
             print(f'Gas a Casa — Demo: http://localhost:{args.port}', flush=True)
             print(('Cotizaciones y pedidos ficticios con confirmación explícita.' if checkout else 'Solo consultas ficticias.')
                   + ' Ctrl+C detiene la web. El cliente lo selecciona el servidor MCP.')

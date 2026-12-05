@@ -1,7 +1,47 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { randomUUID } from 'node:crypto';
 import { withMcp } from './support/mcp-session.mjs';
+import { createIsolatedPack } from './support/isolated-pack.mjs';
+import { confirmationToken } from '../gas-mcp-server/native/gas-delivery/services/checkout-auth.mjs';
 import { localConfig } from '../scripts/lib/local-config.mjs';
+
+test('checkout in a second pack cannot change this suite\'s seed or be reset by its reads', { timeout: 30000 }, async () => {
+  const other = await createIsolatedPack(process.env.MCP_TEST_PYTHON);
+
+  async function facts(client, count, available) {
+    const history = await client.callTool({ name: 'list_my_orders', arguments: { limit: 10 } });
+    const catalog = await client.callTool({ name: 'list_products', arguments: { category: 'cylinder_exchange' } });
+
+    assert.notEqual(history.isError, true);
+    assert.notEqual(catalog.isError, true);
+    assert.equal(history.structuredContent.orders.length, count);
+    assert.equal(catalog.structuredContent.products[0].available, available);
+  }
+
+  try {
+    await withMcp('customer-a', async client => {
+      const quoted = await client.callTool({ name: 'quote_order', arguments: {
+        address_id: 'address-a', items: [{ sku: 'EX-ACERO-13', quantity: 2 }]
+      } });
+
+      assert.notEqual(quoted.isError, true);
+      const quote = quoted.structuredContent.quote;
+      const key = randomUUID();
+      const created = await client.callTool({ name: 'create_order', arguments: {
+        quote_id: quote.id, idempotency_key: key,
+        confirmation_token: confirmationToken(process.env.CHECKOUT_SECRET, 'customer-a', quote.id, quote.digest, key)
+      } });
+
+      assert.notEqual(created.isError, true);
+      await facts(client, 8, 10);
+      await withMcp('customer-a', baseline => facts(baseline, 7, 12));
+      await facts(client, 8, 10);
+    }, other.manifestPath);
+  } finally {
+    await other.close();
+  }
+});
 
 test('guidance discovery, resource URI and rendered prompt agree', { timeout: 30000 }, async () => {
   await withMcp('customer-a', async client => {
@@ -20,7 +60,8 @@ test('guidance discovery, resource URI and rendered prompt agree', { timeout: 30
     assert.equal(policy.synthetic, true);
     assert.equal(policy.money.minorUnitsPerMajor, 100);
     assert.equal(policy.scenarioClockTool, 'get_my_profile');
-    assert.equal(policy.version, 2);
+    assert.equal(policy.version, 3);
+    assert.equal(policy.capabilities.simulatedTracking, true);
     assert.equal(policy.confirmation, 'application_only');
     assert.equal(policy.capabilities.quotes, true);
     assert.equal(policy.capabilities.orderPlacement, true);

@@ -11,6 +11,7 @@ let csrf = '';
 let ready = false;
 let busy = false;
 let checkoutEnabled = false;
+let trackingEnabled = false;
 let checkout = null;
 const card = document.querySelector('#checkout');
 const receiptToggle = document.querySelector('#receipt-toggle');
@@ -88,6 +89,8 @@ async function bootstrap() {
     document.querySelector('#cost').hidden = !data.paidInference;
     question.maxLength = data.maxQuestionChars;
     checkoutEnabled = data.checkoutEnabled;
+    trackingEnabled = data.trackingEnabled;
+    document.querySelector('#open-tracking').hidden = !trackingEnabled;
     document.querySelector('#quote-suggestion').hidden = !checkoutEnabled;
     document.querySelector('#chat-notice').textContent = checkoutEnabled
       ? 'Datos ficticios. Cotizar no crea pedidos. Solo el botón de confirmación los envía; escribir sí en el chat no confirma.'
@@ -204,6 +207,9 @@ function renderCheckout(value, { collapseReceipt = false } = {}) {
   const previousState = checkout?.state;
   checkout = value || null;
   card.hidden = !checkout;
+  const trackingLink = document.querySelector('#receipt-tracking');
+  trackingLink.hidden = !trackingEnabled || checkout?.state !== 'done';
+  if (!trackingLink.hidden) trackingLink.href = '/tracking?reference=' + encodeURIComponent(checkout.receipt.id);
   reviewCheckout.hidden = !checkout || !['quoted', 'expired', 'submitted'].includes(checkout.state);
   if (!checkout) return;
   if (previousReview !== checkout.reviewId) messages.append(card);

@@ -135,9 +135,9 @@ class AgentIntegrationTests(unittest.TestCase):
         with patch('main.build_model', side_effect=AssertionError('No inference allowed')):
             with redirect_stdout(output):
                 code = verify.main(['--mcp-url', self.url])
+        self.assertEqual(code, 0, 'Scenario verification failed before producing a JSON report.')
         report = json.loads(output.getvalue())
 
-        self.assertEqual(code, 0)
         self.assertEqual(report['ownOrders'], 7)
         self.assertFalse(report['modelInvoked'])
         self.assertEqual(set(report['tools']), READ_TOOLS)

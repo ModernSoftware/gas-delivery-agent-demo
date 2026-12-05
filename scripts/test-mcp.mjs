@@ -5,9 +5,11 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { localConfig } from './lib/local-config.mjs';
+import { createIsolatedPack } from '../tests/support/isolated-pack.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const source = new URL('../gas-mcp-server/native/gas-delivery/', import.meta.url);
+let isolated;
 
 try {
   const [major, minor] = process.versions.node.split('.').map(Number);
@@ -46,9 +48,18 @@ try {
 
   localConfig();
 
-  const result = spawnSync(process.execPath, ['--test', process.argv.includes('--checkout') ? 'tests/checkout.integration.mjs' : 'tests/mcp.integration.mjs'], {
+  const checkout = process.argv.includes('--checkout');
+
+  // Checkout already owns a disposable schema; the older read suite now does too.
+  if (!checkout) {
+    isolated = await createIsolatedPack(python);
+    console.log('MCP checks use an isolated seed; workshop orders and stock are preserved.');
+  }
+
+  const result = spawnSync(process.execPath, ['--test', checkout ? 'tests/checkout.integration.mjs' : 'tests/mcp.integration.mjs'], {
     cwd: root,
-    env: { ...process.env, MCP_TEST_PYTHON: python, CHECKOUT_PYTHON: python, CHECKOUT_SECRET: randomBytes(32).toString('hex') },
+    env: { ...process.env, MCP_TEST_PYTHON: python, CHECKOUT_PYTHON: python,
+      CHECKOUT_SECRET: randomBytes(32).toString('hex'), GAS_MCP_TEST_MANIFEST: isolated?.manifestPath ?? '' },
     stdio: 'inherit'
   });
 
@@ -60,4 +71,6 @@ try {
   // These messages are controlled setup guidance, never child-process diagnostics.
   console.error(error instanceof TypeError ? 'Check the local .env configuration.' : error.message);
   process.exitCode = 1;
+} finally {
+  await isolated?.close();
 }

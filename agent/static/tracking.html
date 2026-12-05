@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es-UY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seguimiento simulado — Gas a Casa</title>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/tracking.js" defer></script>
+</head>
+<body>
+  <main class="tracking-shell">
+    <header class="tracking-header"><div><p class="eyebrow">GAS A CASA · DEMO</p><h1>Tu entrega simulada</h1></div><a href="/chat">Volver al chat</a></header>
+    <p id="tracking-customer">Conectando…</p>
+    <p>Coordenadas y rutas ficticias sobre las zonas del escenario de Montevideo. Este mapa no representa calles ni tráfico real. Consultarlo no invoca al modelo.</p>
+    <form id="tracking-form" class="tracking-search">
+      <label for="reference">Número de pedido o seguimiento</label>
+      <div><input id="reference" name="reference" maxlength="13" pattern="(ORD|SEG)-DEMO-[0-9]{4}" placeholder="ORD-DEMO-0026" required disabled><button id="track" type="submit" class="primary" disabled>Ver seguimiento</button></div>
+    </form>
+    <p id="tracking-message" role="status">Preparando el seguimiento…</p>
+    <section id="tracking-result" hidden aria-label="Estado verificado del pedido">
+      <div class="tracking-summary"><h2 id="tracking-title"></h2><p id="tracking-clock"></p><p id="tracking-state"></p></div>
+      <div id="tracking-map-panel" hidden>
+        <svg id="tracking-map" viewBox="0 0 640 400" role="img" aria-labelledby="map-title map-description">
+          <title id="map-title">Mapa geográfico de la entrega ficticia</title>
+          <desc id="map-description">Zona de cobertura, ruta sintética, destino y última posición simulada del repartidor.</desc>
+        </svg>
+        <p class="map-legend">Área verde: zona de demostración · Línea: ruta ficticia · Punto azul: repartidor · Punto naranja: destino</p>
+        <p id="tracking-position"></p>
+        <p id="tracking-arrival"></p>
+        <button id="replay-route" type="button" class="secondary">Reproducir ruta guardada</button>
+        <p id="replay-label" role="status"></p>
+      </div>
+      <p id="tracking-explanation"></p>
+      <button id="poll-toggle" type="button" class="secondary">Pausar actualización del mapa</button>
+    </section>
+    <p class="tracking-footnote">La simulación solo avanza desde el comando del operador. Los controles de este mapa no crean pedidos, no cambian entregas y no modifican el reloj.</p>
+  </main>
+</body>
+</html>

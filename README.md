@@ -2,7 +2,7 @@
 
 A Spanish-language, local-first lab demonstrating **Modern MCP Forge → MCPack → Strands Agents → Terraform/AWS**. Working fictional provider: **Gas a Casa — Demo**.
 
-**Current stage: local Spanish Strands chat with optional agent quoting and explicit web confirmation.** Seven Node/Python tools, a policy resource and a Spanish prompt are authored, with 39 Forge tool cases. Workshop 8's CLI quote/confirmation/retry rehearsal is accepted; [Workshop 9](docs/workshops/09-agent-checkout.md) adds a review card and durable recovery. The model can propose a quote, but only a separate application confirmation can create an order. Default CLI/web remain read-only. Dispatch, trusted JWT propagation, Cognito and AWS deployment are upcoming. All customers, addresses, products, prices, orders and payments are fictional. No gas is sold or delivered.
+**Current stage: local Spanish Strands checkout, with opt-in dispatch and tracking ready for Workshop 10.** Seven Node/Python tools are authored; Workshop 10 adds one tracking binding manually through Forge. The model can quote, while only the application confirmation creates an order. A separate Python operator simulates deliveries and the map polls MCP without model calls. All customers, routes, prices and deliveries are fictional. Trusted JWT identity, Cognito and temporary AWS deployment follow this workshop.
 
 Diego creates the Forge project, declares each tool and wires/tests its handler. Supporting code and infrastructure arrive incrementally through pull requests. His Forge-generated project, native manifest, Node/Python workers and named cases are committed under `gas-mcp-server/`.
 
@@ -17,7 +17,7 @@ git clone https://github.com/ModernSoftware/gas-delivery-agent-demo.git
 cd gas-delivery-agent-demo
 ```
 
-To review Workshop 9 before merge, check out `feat/agent-checkout` after cloning. It builds on the authored Workshop 8 bindings in PR #15. In Git Bash, macOS or Linux:
+Workshops 8 and 9 are merged. For the next workshop, check out `feat/dispatch-tracking`; author its new tracking tool in Forge before enabling `--tracking`. In Git Bash, macOS or Linux:
 
 ```sh
 cp .env.example .env
@@ -128,3 +128,7 @@ PostgreSQL is published only at `127.0.0.1:54329`. If that port is occupied, upd
 See [roadmap and issues](docs/roadmap.md), [architecture](docs/architecture.md), [fixture reference](docs/data.md), [identity decision](docs/decisions/001-local-identity.md), [verification](docs/testing.md), and [working together](CONTRIBUTING.md).
 
 No AWS resources are provisioned. `--check` and the automated tests make no model calls. Live Anthropic/Bedrock conversations incur provider inference charges even though the agent runs locally. Apache-2.0 license.
+
+## Next: dispatch and delivery tracking
+
+Follow [Workshop 10](docs/workshops/10-dispatch-tracking.md) to migrate without resetting data, author `get_order_tracking`, advance the Python simulator, and view a customer-scoped geographic route diagram. Use `npm run simulation -- step` for controlled rehearsal or `npm run simulation -- run` for automatic progress. The chat's `--tracking` option enables the map and tracking tool; `--checkout` remains the independent opt-in for ordering. Existing history is preserved. The next milestone is trusted MCPack identity propagation plus the recorded Forge/MCPack security work, before any public AWS endpoint.
