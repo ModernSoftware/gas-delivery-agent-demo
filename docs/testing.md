@@ -67,7 +67,7 @@ CI installs the native Python environment, adds the optional coverage addresses 
 
 ## Setup and troubleshooting
 
-Use **Node 22.16 or newer**. The submitted log showed 22.15.0; that is below the declared minimum, although it is not the cause of `ERR_MODULE_NOT_FOUND`. Check `node --version` in the terminal you actually use after upgrading.
+Use **Node 22.17 or newer**. The submitted log showed 22.15.0; that is below the declared minimum, although it is not the cause of `ERR_MODULE_NOT_FOUND`. Check `node --version` in the terminal you actually use after upgrading.
 
 From the **repository root**, after pulling changes:
 
@@ -218,3 +218,10 @@ Local rehearsal and the final exported package remain separate acceptance steps;
 The December 5 rehearsal had 27 total orders, nine owned orders and stock 10. Dispatch/API/browser checks passed, while older read tests still expected seven owned orders and stock 12. That was a test-setup limitation, not evidence of missing or duplicate deliveries. The shared isolated-pack setup now removes that dependency. Pull the branch and rerun `npm run test:mcp`, `npm run test:agent` and `npm run db:verify`; do not reset the database to make these checks pass.
 
 The verifier test now checks the exit code before decoding its report, so a verification failure cannot masquerade as a JSON parsing problem. Expected skips in `test:agent` belong to the dedicated checkout/tracking/browser commands.
+
+
+## Workshop 11 — authenticated customer identity
+
+Run `npm run test:identity` with the local database and both Python environments installed. It creates its own signed-token issuer, MCP server and isolated schema, independent of your running Forge instance. It covers concurrent customer isolation across Node/Python, identity/mapping rejections, resources/prompts, checkout persistence/idempotency, token renewal and the Strands/web application. No model inference or AWS request occurs. Earlier automated suites explicitly use local identity mode and preserve interactive data.
+
+Follow [Workshop 11](workshops/11-jwt-identity.md) for the real Forge, Cognito and exported-pack acceptance run. Built-in Forge tests are anonymous; an expected identity rejection there is not a failed JWT login. Never commit short-lived tokens, client credentials or confirmation signatures as test fixtures.

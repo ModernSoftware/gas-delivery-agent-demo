@@ -11,7 +11,8 @@
         "DATABASE_URL",
         "DEMO_CUSTOMER_ID",
         "CHECKOUT_SECRET",
-        "CHECKOUT_PYTHON"
+        "CHECKOUT_PYTHON",
+        "GAS_IDENTITY_MODE"
       ]
     },
     "coverage": {
@@ -21,12 +22,17 @@
       "inheritEnv": [
         "APP_ENV",
         "DATABASE_URL",
-        "DEMO_CUSTOMER_ID"
+        "DEMO_CUSTOMER_ID",
+        "GAS_IDENTITY_MODE"
       ]
     },
     "guidance": {
       "runtime": "node",
-      "module": "./guidance.mjs"
+      "module": "./guidance.mjs",
+      "inheritEnv": [
+        "APP_ENV",
+        "GAS_IDENTITY_MODE"
+      ]
     }
   },
   "tools": [

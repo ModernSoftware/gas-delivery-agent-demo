@@ -18,6 +18,7 @@ from strands.hooks import AfterModelCallEvent, AfterToolCallEvent, BeforeModelCa
 from strands.tools.executors.sequential import SequentialToolExecutor
 from strands.tools.mcp import MCPClient
 
+from auth import AuthenticationError, ClientCredentials, ClientCredentialsAuth
 from diagnostics import error_category
 from answer_policy import no_evidence_reply, wants_active_orders
 from history import complete_history, ensure_history_start
@@ -79,18 +80,27 @@ def local_url(value):
 
 
 @asynccontextmanager
-async def local_transport(url):
-    # A local MCP connection must not follow redirects or use a corporate proxy.
-    async with httpx2.AsyncClient(timeout=30, trust_env=False, follow_redirects=False) as http:
-        async with streamable_http_client(url, http_client=http) as streams:
-            yield streams
+async def local_transport(url, auth_config=None):
+    # Separate client prevents MCP bearer credentials reaching the token endpoint.
+    async with httpx2.AsyncClient(timeout=10, trust_env=False, follow_redirects=False) as token_http:
+        auth = ClientCredentialsAuth(auth_config, token_http) if auth_config else None
+        async with httpx2.AsyncClient(timeout=30, trust_env=False, follow_redirects=False, auth=auth) as http:
+            async with streamable_http_client(url, http_client=http) as streams:
+                yield streams
 
 
-def connect(url, *, checkout=False, application=False, tracking=False):
+def connect(url, *, checkout=False, application=False, tracking=False, auth_config=None):
     local_url(url)
 
-    return MCPClient(
-        lambda: local_transport(url),
+    try:
+        auth_config = auth_config or ClientCredentials.from_environment(url)
+    except AuthenticationError as error:
+        raise DemoError(str(error)) from None
+    if auth_config and auth_config.endpoint != url:
+        raise DemoError('La configuración OAuth pertenece a otro endpoint MCP.')
+
+    client = MCPClient(
+        lambda: local_transport(url, auth_config),
         startup_timeout=10,
         tool_filters={'allowed': sorted(READ_TOOLS | ({'quote_order'} if checkout else set())
                                         | ({'create_order'} if application else set())
@@ -98,6 +108,8 @@ def connect(url, *, checkout=False, application=False, tracking=False):
         application_name='gas-delivery-demo-agent',
         application_version='0.1.0'
     )
+    client.gas_identity_source = 'verified_principal_mapping' if auth_config else 'server_configuration'
+    return client
 
 
 def collect_pages(fetch, items_key=None):
@@ -197,6 +209,9 @@ def preflight(client, *, checkout=False, tracking=False):
         )
     except (ValueError, KeyError, TypeError):
         valid = False
+
+    if getattr(client, 'gas_identity_source', None) == 'verified_principal_mapping':
+        valid = valid and policy.get('identitySource') == 'verified_principal_mapping'
 
     if not valid:
         raise DemoError('La política no coincide con el modo solicitado. Revisa la versión de guidance.mjs y recarga Forge.')

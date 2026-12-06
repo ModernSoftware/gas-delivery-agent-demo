@@ -1,4 +1,7 @@
+import { checkedPrincipal, identityMode } from './services/identity.mjs';
+
 export function createWorker() {
+  const mode = identityMode();
   const policy = {
     version: 3,
     provider: 'Gas a Casa — Demo',
@@ -11,7 +14,7 @@ export function createWorker() {
       minorUnitsPerMajor: 100
     },
     scenarioClockTool: 'get_my_profile',
-    identitySource: 'server_configuration',
+    identitySource: mode === 'jwt' ? 'verified_principal_mapping' : 'server_configuration',
     confirmation: 'application_only',
     capabilities: {
       catalog: true,
@@ -53,6 +56,7 @@ export function createWorker() {
     resources: {
       async demo_policy({ uri }, call) {
         call.signal.throwIfAborted();
+        checkedPrincipal(mode, call);
 
         return {
           contents: [{
@@ -66,6 +70,7 @@ export function createWorker() {
     prompts: {
       async gas_delivery_assistant({ question }, call) {
         call.signal.throwIfAborted();
+        checkedPrincipal(mode, call);
 
         return {
           description: 'Consulta y cotización para Gas a Casa; confirmación exclusiva de la aplicación.',

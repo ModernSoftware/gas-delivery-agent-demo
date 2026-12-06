@@ -7,11 +7,13 @@ import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { mcpFetch } from './lib/mcp-auth.mjs';
 import { confirmationToken } from '../gas-mcp-server/native/gas-delivery/services/checkout-auth.mjs';
 
 const errors = new Set(['INVALID_INPUT', 'CUSTOMER_UNAVAILABLE', 'ADDRESS_NOT_FOUND', 'OUTSIDE_SERVICE_AREA',
   'PRODUCT_UNAVAILABLE', 'INSUFFICIENT_STOCK', 'QUOTE_NOT_FOUND', 'QUOTE_EXPIRED', 'QUOTE_CHANGED',
-  'CONFIRMATION_REQUIRED', 'IDEMPOTENCY_CONFLICT', 'QUOTE_ALREADY_USED']);
+  'CONFIRMATION_REQUIRED', 'IDEMPOTENCY_CONFLICT', 'QUOTE_ALREADY_USED',
+  'IDENTITY_REQUIRED', 'IDENTITY_NOT_LINKED', 'IDENTITY_MODE_MISMATCH']);
 const safe = text => String(text).replace(/[\x00-\x1f\x7f-\x9f]/g, ' ');
 const money = value => `UYU ${(value / 100).toLocaleString('es-UY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -95,10 +97,17 @@ async function main() {
       return { sku: match[1], quantity: Number(match[2]) };
     });
     client = new Client({ name: 'gas-trusted-local-checkout', version: '1.0.0' });
+    const authenticatedFetch = await mcpFetch(url);
     await client.connect(new StreamableHTTPClientTransport(new URL(url), {
       requestInit: { redirect: 'error' },
-      fetch: (input, init) => fetch(input, { ...init, redirect: 'error', signal: AbortSignal.timeout(35000) })
+      fetch: (input, init) => authenticatedFetch(input, { ...init, redirect: 'error',
+        signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(35000)]) : AbortSignal.timeout(35000) })
     }));
+    if (process.env.GAS_MCP_AUTH === 'client_credentials') {
+      const resource = await client.readResource({ uri: 'mcpack://gas-delivery/demo_policy' });
+      if (JSON.parse(resource.contents[0].text).identitySource !== 'verified_principal_mapping')
+        throw new Error('Configura GAS_IDENTITY_MODE=jwt en el servidor; no se creó un pedido.');
+    }
     terminal = createInterface({ input: process.stdin, output: process.stdout });
     await checkout({ client, url, address: values.address, items, secret: process.env.CHECKOUT_SECRET, retry,
       ask: question => terminal.question(question),
@@ -112,7 +121,7 @@ async function main() {
   } catch (error) {
     // Only our controlled messages; SDK/network exceptions can contain internals.
     const message = error?.message ?? '';
-    const controlled = /^(Usa |Este checkout |No combines |Cada --item |Checkout rechazado: |La solicitud guardada |La cotización no |Respuesta MCP |Configura CHECKOUT_SECRET)/;
+    const controlled = /^(Usa |Este checkout |No combines |Cada --item |Checkout rechazado: |La solicitud guardada |La cotización no |Respuesta MCP |Configura )/;
     console.error(controlled.test(message) ? message : 'No se pudo completar el checkout. Revisa Forge y Workshop 8. Si ya confirmaste, usa --retry con el archivo guardado; no inicies otra compra.');
     process.exitCode = 1;
   } finally {

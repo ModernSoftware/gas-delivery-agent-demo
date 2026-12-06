@@ -25,7 +25,7 @@ export async function createIsolatedPack(python) {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1,
     connectionTimeoutMillis: 3000, statement_timeout: 10000 });
   pool.on('error', () => {});
-  const query = sql => pool.query(sql.replaceAll('gas_demo', schema));
+  const query = (sql, values) => pool.query(sql.replaceAll('gas_demo', schema), values);
 
   async function close() {
     try {
@@ -68,7 +68,7 @@ export async function createIsolatedPack(python) {
 
     const manifestUrl = new URL('mcpack.json', temporary);
     await writeFile(manifestUrl, JSON.stringify(manifest), { flag: 'wx', mode: 0o600 });
-    return { manifestPath: fileURLToPath(manifestUrl), close };
+    return { manifestPath: fileURLToPath(manifestUrl), query, schema, close };
   } catch (error) {
     await close();
     throw error;

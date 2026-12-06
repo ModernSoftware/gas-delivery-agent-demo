@@ -2,13 +2,13 @@
 
 A Spanish-language, local-first lab demonstrating **Modern MCP Forge → MCPack → Strands Agents → Terraform/AWS**. Working fictional provider: **Gas a Casa — Demo**.
 
-**Current stage: local Spanish Strands checkout, with opt-in dispatch and tracking ready for Workshop 10.** Seven Node/Python tools are authored; Workshop 10 adds one tracking binding manually through Forge. The model can quote, while only the application confirmation creates an order. A separate Python operator simulates deliveries and the map polls MCP without model calls. All customers, routes, prices and deliveries are fictional. Trusted JWT identity, Cognito and temporary AWS deployment follow this workshop.
+**Current stage: Workshop 11 — authenticated MCP calls and per-call customer identity.** Eight Forge-authored Node/Python tools cover products, owned history, quotation, explicit order confirmation and simulated delivery tracking. MCPack **0.10.0** and Forge **0.11.0** supply JWT validation and trusted identity; the demo maps that identity to a customer in PostgreSQL. The agent obtains/renews machine tokens outside the model. Everything remains a local synthetic lab. Human customer login and the temporary Terraform/AWS rehearsal are the next gates before public access.
 
 Diego creates the Forge project, declares each tool and wires/tests its handler. Supporting code and infrastructure arrive incrementally through pull requests. His Forge-generated project, native manifest, Node/Python workers and named cases are committed under `gas-mcp-server/`.
 
 ## Start here
 
-Prerequisites: Git, **Node 22.16+**, Docker Desktop using Linux containers (Windows/macOS) or Docker Engine + the Compose plugin (Linux). Start Docker before running the commands. PostgreSQL need not be installed on the host. Forge is installed separately; use the existing Forge 0.10.0 workbench for the first workshop.
+Prerequisites: Git, **Node 22.17+**, Docker Desktop using Linux containers (Windows/macOS) or Docker Engine + the Compose plugin (Linux). Start Docker before running the commands. PostgreSQL need not be installed on the host. Forge is installed separately; use Forge 0.11.0 for the JWT workshop. Earlier anonymous workshops remain supported.
 
 Clone the merged foundation:
 
@@ -17,7 +17,7 @@ git clone https://github.com/ModernSoftware/gas-delivery-agent-demo.git
 cd gas-delivery-agent-demo
 ```
 
-Workshops 8 and 9 are merged. For the next workshop, check out `feat/dispatch-tracking`; author its new tracking tool in Forge before enabling `--tracking`. In Git Bash, macOS or Linux:
+Workshops 1–10 are merged and accepted. Existing contributors should follow [Workshop 11](docs/workshops/11-jwt-identity.md), which preserves the current database. For a new checkout only, create the local environment in Git Bash, macOS or Linux:
 
 ```sh
 cp .env.example .env
@@ -44,7 +44,7 @@ Root `npm ci` installs development dependencies for the standalone MCP check. In
 npm ci --prefix gas-mcp-server/native/gas-delivery
 ```
 
-Install the native Python environment using [test setup](docs/testing.md#setup-and-troubleshooting), then run `npm run test:mcp` from the repository root. It starts MCPack over stdio and calls all five real tools; no model or AWS account is involved.
+Install the native Python environment using [test setup](docs/testing.md#setup-and-troubleshooting), then run `npm run test:mcp` from the repository root. It starts MCPack over stdio and checks the original read capabilities; no model or AWS account is involved.
 
 Expected verification: **5 customers, 25 orders, 25 order items**. The default customer is Ana Demo (`customer-a` / `CLI-DEMO-0001`), with seven orders. Her active order `ORD-DEMO-0025` is `out_for_delivery`, total **110000 minor units = UYU 1,100.00**. Its tracking number is `SEG-DEMO-0025`.
 
@@ -81,7 +81,7 @@ uv sync --project agent --locked
 uv run --project agent --frozen python agent/web.py --mcp-url http://localhost:5174/mcp --provider bedrock --model amazon.nova-lite-v1:0 --region us-east-1 --trace
 ```
 
-Open `http://localhost:8080` for the fictional provider page and embedded chat, or `/chat` for the full page. Change the MCP URL to port 5173 for Forge. Sending a question uses the selected provider; opening the page does not invoke a model. [Workshop 7](docs/workshops/07-spanish-web.md) covers Ollama, browser sessions, reset, same-origin embedding and verification. All listeners remain local, and customer identity still comes from MCP server configuration.
+Open `http://localhost:8080` for the fictional provider page and embedded chat, or `/chat` for the full page. Change the MCP URL to port 5173 for Forge. Sending a question uses the selected provider; opening the page does not invoke a model. [Workshop 7](docs/workshops/07-spanish-web.md) covers Ollama, browser sessions, reset, same-origin embedding and verification. All listeners remain local, with fixed identity in local mode or a mapped machine identity in JWT mode.
 
 [Workshop 8 — quote, confirm and create](docs/workshops/08-quote-order.md) records the completed hands-on Forge exercise and trusted CLI checkout. Continue with [Workshop 9 — agent checkout](docs/workshops/09-agent-checkout.md). Load the same local secret into the web backend and enable quotation/confirmation explicitly:
 
@@ -89,7 +89,18 @@ Open `http://localhost:8080` for the fictional provider page and embedded chat, 
 uv run --project agent --frozen --env-file .env python agent/web.py --checkout --mcp-url http://localhost:5173/mcp --provider bedrock --model amazon.nova-lite-v1:0 --region us-east-1 --trace
 ```
 
-`npm run test:checkout` and `npm run test:web-checkout` use isolated schemas and no paid inference. They preserve your interactive history and stock. `npm run test:web-checkout:browser` adds a Chrome rehearsal. The earlier read-only baseline tests still expect original fixture counts; do not reset manually created orders merely to run the new isolated checkout suites.
+`npm run test:checkout` and `npm run test:web-checkout` use isolated schemas and no paid inference. They preserve your interactive history and stock. `npm run test:web-checkout:browser` adds a Chrome rehearsal. The automated read and write suites use isolated fixtures; do not reset manually created orders to run them.
+
+## JWT identity and the next workshop
+
+[Workshop 11](docs/workshops/11-jwt-identity.md) covers two synthetic machine clients, customer bindings, Forge authentication, the Strands/web agent, optional reuse of the working Cognito M2M pool, and an authenticated native export with Forge stopped.
+
+```sh
+npm run db:migrate
+npm run test:identity
+```
+
+The second command runs an isolated signed-token/Node/Python/Strands/web integration suite with no cloud credentials or model inference. It needs the database and both Python environments. Authentication does not authorize an order automatically: the explicit confirmation button or trusted CLI confirmation is still required. No identity-provisioning or simulation tool is exposed to the model. A machine identity is not a substitute for individual browser login; see [ADR 002](docs/decisions/002-jwt-machine-identity.md).
 
 ## Daily commands
 
@@ -125,7 +136,7 @@ PostgreSQL is published only at `127.0.0.1:54329`. If that port is occupied, upd
 | `gas-mcp-server/native/gas-delivery/services/` | Shared domain service helpers inside the exportable source |
 | `gas-mcp-server/forge.project.json`, `gas-mcp-server/forge.cases.json` | Committed Forge project and named cases |
 
-See [roadmap and issues](docs/roadmap.md), [architecture](docs/architecture.md), [fixture reference](docs/data.md), [identity decision](docs/decisions/001-local-identity.md), [verification](docs/testing.md), and [working together](CONTRIBUTING.md).
+See [remaining release gates](docs/roadmap.md#remaining-release-gates), [roadmap and issues](docs/roadmap.md), [architecture](docs/architecture.md), [fixture reference](docs/data.md), [identity decision](docs/decisions/001-local-identity.md), [verification](docs/testing.md), and [working together](CONTRIBUTING.md).
 
 No AWS resources are provisioned. `--check` and the automated tests make no model calls. Live Anthropic/Bedrock conversations incur provider inference charges even though the agent runs locally. Apache-2.0 license.
 

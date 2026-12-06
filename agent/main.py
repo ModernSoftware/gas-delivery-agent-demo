@@ -97,7 +97,7 @@ def main(argv=None):
                 print(f'[MCP] resources/read: {POLICY_URI}', file=sys.stderr)
 
             print(f"Gas a Casa — Demo | {customer['displayName']} | {customer['customerNumber']}")
-            print('Datos y entregas ficticios. Solo consultas; identidad configurada en el servidor.')
+            print('Datos y entregas ficticios. Solo consultas; cliente resuelto por el servidor.')
 
             if args.check:
                 print(f'MCP correcto: {len(context.tools)} herramientas, política JSON, prompt con pregunta y perfil. No se invocó ningún modelo.')

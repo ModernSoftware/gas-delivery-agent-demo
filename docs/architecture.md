@@ -2,9 +2,9 @@
 
 ## Implemented now
 
-Node standard-library scripts manage PostgreSQL 17 through Docker Compose on loopback. The database stores five synthetic customers, five base addresses (eight after the optional coverage fixtures), two rectangular demonstration zones, five products, current available stock and 25 orders with items/events. One Forge-authored native source exposes seven tools, a JSON policy resource and a Spanish prompt through MCP; Workshop 10 adds an eighth tracking binding manually.
+Node standard-library scripts manage PostgreSQL 17 through Docker Compose on loopback. The database stores five synthetic customers, five base addresses (eight after the optional coverage fixtures), two rectangular demonstration zones, five products, current available stock and 25 orders with items/events. One Forge-authored native source exposes eight tools, a JSON policy resource and a Spanish prompt through MCP.
 
-The fixture generator creates stable historical records from one fixed clock. Database constraints catch malformed money, quantities, foreign keys and address/customer mismatches. Customer services scope reads to an explicit local actor and preserve historical prices/address snapshots. Transactional local orders and idempotent confirmation are implemented; trusted JWT identity remains later work. The local selector and database constraints do not secure a public service.
+The fixture generator creates stable historical records from one fixed clock. Database constraints catch malformed money, quantities, foreign keys and address/customer mismatches. Customer services scope reads to an explicit actor and preserve historical prices/address snapshots. Transactional orders, idempotent confirmation and optional JWT-derived identity are implemented for the local lab. The local selector and database constraints do not secure a public service.
 
 ## Local agent flow
 
@@ -34,21 +34,21 @@ For explicit Spanish questions about own orders in progress, a small presentatio
 
 Automated agent tests run the same native source through standalone MCPack over loopback HTTP with a scripted model driving the real Strands loop. This establishes protocol/context/tool behavior, not live-model quality or portability of an actual Forge export.
 
-The initial customer is selected by `DEMO_CUSTOMER_ID` in development configuration and loaded when workers start. Switching profiles requires reload; never implement a mutable global 'current user' that changes between overlapping calls. Public tool arguments do not establish identity.
+In anonymous local mode the customer is selected by `DEMO_CUSTOMER_ID` in development configuration and loaded when workers start. Switching profiles requires reload; never implement a mutable global 'current user' that changes between overlapping calls. Public tool arguments do not establish identity.
 
-Later, the standalone MCPack host validates JWTs and carries a trusted per-invocation principal to handlers; the application maps it to a customer. Forge 0.10.0 and MCPack 0.9.1 do not provide that complete identity path today. See [the identity decision](decisions/001-local-identity.md).
+In JWT mode, Forge 0.11.0 or standalone MCPack 0.10.0 validates each request and supplies a trusted principal to Node and Python. The handlers resolve an enabled `(issuer, subject)` binding in `customer_identities`, optionally pinned to a client ID, on each call. They never fall back to the fixture customer. The agent's application layer obtains and renews tokens; its model and browser never receive credentials. See [ADR 002](decisions/002-jwt-machine-identity.md) and [Workshop 11](workshops/11-jwt-identity.md).
 
 ## Future deployment
 
 Export the actual native source, install its locked dependencies, prove it runs with Forge stopped, then containerize that artifact. Terraform will provision an authenticated HTTPS MCP service and durable data for a bounded AWS rehearsal. A locally running Strands agent may call Bedrock inference and the AWS MCP endpoint; hosting the agent itself in AWS is a separate choice.
 
-Cloud infrastructure and trusted JWT identity are not implemented yet. The website, checkout and local delivery simulation remain loopback-only. There is no deployment toggle that can make the synthetic identity safe for public use.
+Cloud infrastructure and human customer login/delegation are not implemented yet. The website, checkout and local delivery simulation remain loopback-only. There is no deployment toggle that can make the synthetic identity safe for public use.
 
 ## Spanish web boundary
 
 `agent/web.py` serves a buildless provider landing page, an iframe-compatible `/chat` and same-origin JSON endpoints. Browser requests carry a session cookie and CSRF header, never a model credential, MCP URL or customer ID. The backend shares the local MCP transport but gives each browser session its own Strands Conversation/model instance and transcript. Synchronous agent work runs off the HTTP event loop, with per-session exclusion and a two-question global concurrency cap. Sessions/history are bounded and ephemeral.
 
-The web listener is fixed to localhost. Host/Origin checks, same-origin framing, request-size limits and plain-text answer rendering constrain this local lab; they are not authentication. All browser sessions still act as the single server-configured demo customer. Customer changes require restarting the web backend. Public deployment and cross-origin embedding wait for trusted identity, login and an explicit deployment design.
+The web listener is fixed to localhost. Host/Origin checks, same-origin framing, request-size limits and plain-text answer rendering constrain this local lab; they are not authentication. All browser sessions in one web process act as that process's configured machine customer in JWT mode, or the fixed fixture customer in local mode. Customer changes require restarting the web backend with different credentials and a fresh browser session. Public deployment and cross-origin embedding wait for per-session human login/delegation and an explicit deployment design.
 
 
 ## Optional local web checkout (Workshop 9)
