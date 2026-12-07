@@ -6,6 +6,7 @@
   <meta name="description" content="Gas a Casa: demostración de un asistente para consultar productos, cobertura y pedidos ficticios.">
   <title>Gas a Casa — Demo</title>
   <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/session.js" defer></script>
   <script src="/assets/landing.js" defer></script>
 </head>
 <body>
@@ -15,6 +16,7 @@
   </header>
   <main class="wrap landing">
     <section class="intro" aria-labelledby="title">
+      <div id="session-bar" class="notice" hidden><p id="session-name"></p><a id="login" href="/auth/login" target="_top">Iniciar sesión</a><button id="logout" hidden>Cerrar sesión</button></div>
       <p class="eyebrow">TU GAS, MÁS CERCA</p>
       <h1 id="title">Una consulta.<br>Todo más claro.</h1>
       <p class="lead">Conoce nuestros productos, consulta la cobertura de tu dirección y revisa tus pedidos con el asistente de Gas a Casa.</p>

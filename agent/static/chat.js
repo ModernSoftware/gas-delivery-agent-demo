@@ -13,6 +13,7 @@ let busy = false;
 let checkoutEnabled = false;
 let trackingEnabled = false;
 let checkout = null;
+let sessionEnded = false;
 const card = document.querySelector('#checkout');
 const receiptToggle = document.querySelector('#receipt-toggle');
 const reviewCheckout = document.querySelector('#review-checkout');
@@ -59,10 +60,20 @@ async function api(path, payload) {
   }
   const response = await fetch(path, options);
   const data = await response.json();
+  if (sessionEnded) throw new Error('La sesión cambió. Vuelve al inicio.');
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
       ready = false;
       retry.hidden = false;
+    }
+    if (data.loginRequired) {
+      messages.querySelectorAll('.message').forEach(item => item.remove());
+      document.querySelector('#customer').textContent = '';
+      renderCheckout(null);
+      document.querySelector('#session-bar').hidden = false;
+      document.querySelector('#login').hidden = false;
+      document.querySelector('#logout').hidden = true;
+      document.querySelector('#session-name').textContent = 'La sesión terminó. Inicia sesión de nuevo.';
     }
     const error = new Error(data.error || 'No se pudo completar la solicitud.');
     error.checkout = data.checkout;
@@ -134,6 +145,7 @@ form.addEventListener('submit', async event => {
   status.textContent = 'Consultando al asistente… Un modelo local puede tardar varios minutos. Puedes mantener esta ventana abierta.';
   try {
     const data = await api('/api/chat', { message: text });
+    if (sessionEnded) return;
     addMessage('assistant', data.reply);
     renderCheckout(data.checkout, { collapseReceipt: true });
     thread.scrollTop = thread.scrollHeight;
@@ -190,6 +202,14 @@ document.addEventListener('keydown', event => {
     window.parent.postMessage('close-gas-chat', location.origin);
 });
 retry.addEventListener('click', bootstrap);
+window.addEventListener('gas-session-ended', () => {
+  sessionEnded = true;
+  ready = false;
+  messages.querySelectorAll('.message').forEach(item => item.remove());
+  renderCheckout(null);
+  document.querySelector('#customer').textContent = '';
+  controls();
+});
 function setReceiptExpanded(expanded) {
   checkoutBody.hidden = checkout?.state === 'done' && !expanded;
   receiptToggle.setAttribute('aria-expanded', String(expanded));

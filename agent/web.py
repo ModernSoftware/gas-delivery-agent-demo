@@ -74,9 +74,10 @@ class SessionStore:
 class LocalBoundary:
     """Local-only Host/Origin checks plus same-origin, bounded POST requests."""
 
-    def __init__(self, app, port):
+    def __init__(self, app, port, callback_paths=()):
         self.app = app
         self.hosts = {f'localhost:{port}', f'127.0.0.1:{port}', f'[::1]:{port}'}
+        self.callback_paths = callback_paths
 
     async def __call__(self, scope, receive, send):
         if scope['type'] != 'http':
@@ -86,8 +87,14 @@ class LocalBoundary:
         host = request.headers.get('host', '')
         origin = request.headers.get('origin')
         bad_origin = origin is not None and origin != 'http://' + host
+        # Fetch Metadata keeps cross-site provenance throughout an OAuth redirect
+        # chain, including callback -> /. Only public top-level GET navigation is
+        # allowed here; API routes, iframes and mutations retain their guards.
+        navigation = (request.method == 'GET' and request.url.path in ('/', *self.callback_paths) and origin is None
+                    and request.headers.get('sec-fetch-mode') in (None, 'navigate')
+                    and request.headers.get('sec-fetch-dest') in (None, 'document'))
         blocked = (host not in self.hosts or bad_origin
-                   or request.headers.get('sec-fetch-site') == 'cross-site'
+                   or (request.headers.get('sec-fetch-site') == 'cross-site' and not navigation)
                    or (request.method == 'POST' and origin != 'http://' + host))
 
         async def secure_send(message):
@@ -131,9 +138,9 @@ async def body_json(request, expected):
 
 
 def create_app(client, context, model_factory, *, port=8080, provider='ollama', timeout=90, trace=False,
-               store=None, checkout=None, tracking=None):
+               store=None, checkout=None, tracking=None, managed_session=False):
     store = store or SessionStore()
-    store.restore = checkout.can_restore if checkout else None
+    store.restore = checkout.can_restore if checkout and not managed_session else None
     slots = threading.BoundedSemaphore(2)
 
     def authenticated(request):
@@ -160,8 +167,9 @@ def create_app(client, context, model_factory, *, port=8080, provider='ollama', 
                 'trackingEnabled': tracking is not None,
                 'checkout': checkout.current(session.owner) if checkout else None
             })
-            response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True,
-                                samesite='strict', path='/api')
+            if not managed_session:
+                response.set_cookie(COOKIE, token, max_age=SESSION_SECONDS, httponly=True,
+                                    samesite='strict', path='/api')
             return response
         finally:
             session.lock.release()
@@ -280,7 +288,8 @@ def create_app(client, context, model_factory, *, port=8080, provider='ollama', 
     async def public_file(request):
         path = {'/': 'index.html', '/chat': 'chat.html', '/assets/site.css': 'site.css',
                 '/assets/chat.js': 'chat.js', '/assets/landing.js': 'landing.js',
-                '/tracking': 'tracking.html', '/assets/tracking.js': 'tracking.js'}[request.url.path]
+                '/tracking': 'tracking.html', '/assets/tracking.js': 'tracking.js',
+                '/assets/session.js': 'session.js'}[request.url.path]
         return FileResponse(STATIC / path)
 
     async def http_error(request, error):
@@ -288,7 +297,8 @@ def create_app(client, context, model_factory, *, port=8080, provider='ollama', 
         return JSONResponse({'error': message}, status_code=error.status_code)
 
     routes = [Route(path, public_file) for path in ['/', '/chat', '/assets/site.css',
-                                                   '/assets/chat.js', '/assets/landing.js', '/tracking', '/assets/tracking.js']]
+                                                   '/assets/chat.js', '/assets/landing.js', '/tracking', '/assets/tracking.js',
+                                                   '/assets/session.js']]
     routes += [Route('/api/session', bootstrap), Route('/api/chat', chat, methods=['POST']),
                Route('/api/reset', reset, methods=['POST']),
                Route('/api/tracking', track, methods=['POST']),
@@ -322,6 +332,7 @@ def main(argv=None):
     parser.add_argument('--checkout', action='store_true', help='Habilita cotizaciones y confirmación explícita local.')
     parser.add_argument('--tracking', action='store_true', help='Habilita seguimiento simulado de pedidos propios.')
     parser.add_argument('--checkout-db', default='local-data/web-checkout.sqlite3')
+    parser.add_argument('--login-config', help='Configuración pública de login Cognito; Workshop 12.')
     args = parser.parse_args(argv)
     logging.disable(logging.CRITICAL)
 
@@ -341,6 +352,31 @@ def main(argv=None):
             )
 
         with ExitStack() as stack:
+            if args.login_config:
+                from auth import AuthenticationError
+                from browser_oauth import BrowserConfig
+                from browser_login import BrowserSite
+                import re
+                if os.environ.get('GAS_MCP_AUTH', 'none') != 'none':
+                    raise DemoError('El login usa credenciales por sesión. Configura GAS_MCP_AUTH=none; consulta Workshop 12.')
+                if args.checkout and not re.fullmatch('[a-f0-9]{64}', os.environ.get('CHECKOUT_SECRET', '')):
+                    raise DemoError('Configura CHECKOUT_SECRET antes de habilitar --checkout.')
+                try:
+                    config = BrowserConfig.load(args.login_config, args.mcp_url, args.port)
+                except AuthenticationError as error:
+                    raise DemoError(str(error)) from None
+                site = BrowserSite(config, model_factory, port=args.port, provider=args.provider,
+                                   timeout=args.question_timeout, trace=args.trace, checkout=args.checkout,
+                                   tracking=args.tracking, secret=os.environ.get('CHECKOUT_SECRET'), journal=args.checkout_db)
+                stack.callback(site.close)
+                print(f'Gas a Casa — Demo: http://localhost:{args.port}', flush=True)
+                print('Inicia sesión para acceder al asistente. Cada sesión usa la identidad verificada de su usuario.')
+                print('Datos ficticios. Abrir la página o iniciar sesión no invoca el modelo.')
+                if args.provider in {'bedrock', 'anthropic'}:
+                    print('Enviar una pregunta usa inferencia de pago.')
+                uvicorn.run(site.app(args.port), host='localhost', port=args.port, access_log=False,
+                            log_level='critical', proxy_headers=False, timeout_keep_alive=5, limit_concurrency=16)
+                return 0
             client = stack.enter_context(connect(args.mcp_url, checkout=args.checkout, tracking=args.tracking))
             context = preflight(client, checkout=args.checkout, tracking=args.tracking)
             checkout = None

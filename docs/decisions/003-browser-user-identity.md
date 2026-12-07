@@ -1,0 +1,17 @@
+# ADR 003: browser sessions carry user access tokens to MCP
+
+Status: implemented for local Workshop 12; live Cognito acceptance pending.
+
+Keep Workshop 11's client-credentials lab. Add a separate public Cognito app client using authorization code + PKCE S256 and resource-bound user access tokens. Reuse the existing user pool, resource server and explicit customer identity table. The human listener uses MCPack's `cognito-access` profile with the browser app client allowlisted; machine configurations keep `cognito-m2m`. No token exchange or unsigned acting-user argument is introduced.
+
+The web backend starts login with a short-lived server-side transaction bound to a separate HttpOnly cookie, verifies state, redeems a code with its verifier, validates signed ID/access tokens (issuer, audience, expiry, token use, nonce, client and scope), and requires matching subjects. Only configured HTTPS IdP/JWKS endpoints are used; synthetic HTTP is explicitly loopback-only. JWKS lookup is bounded and cached. Tokens are never returned in application JSON, stored in browser storage, written to the checkout journal or placed in prompts.
+
+Each opaque login session owns its MCP clients, Strands conversation, CSRF token and checkout/tracking adapters. All MCP calls carry that user's access token, including private confirmation calls. Refresh is serialized across that session's transports and pins the original subject. A failed refresh closes the credentials; an MCP 401 is not replayed. MCPack independently validates the access token and forwards a trusted principal to both worker languages. The pack resolves its enabled issuer/subject/client binding on every customer operation. Browser request data cannot override it.
+
+An application session lasts 30 minutes, with at most eight sessions and bounded login/inference concurrency. Login rotates the session cookie. Callback navigation is the only authentication exception to the local cross-site navigation boundary (along with the inert signed-out return page). Mutation routes and logout require same-origin requests and session CSRF. Logout immediately removes the local session; requests already authorized before logout can finish, and their persisted outcomes must be inspected rather than automatically retried. MCP connections are closed once in-flight requests leave them.
+
+The separate opaque browser recovery cookie confers no authenticated access. Combined with a freshly verified issuer/subject/client and the mapped customer, it derives a checkout journal owner. This permits recovery of the same browser/user's uncertain order outcome after restart while another user cannot claim it. Chat and credentials are not persisted. An old login cookie alone never restores a session.
+
+Loopback HTTP, process-local sessions and local SQLite remain deliberate lab constraints. Public HTTPS, Secure cookies, deployment/session persistence and operational token revocation are later deployment work. Cognito logout ends its browser session but is not advertised as instant JWT revocation by our offline signature validator. Public signup and approval remain separate scope.
+
+Validation uses a test-only signed authorization-code issuer with PKCE, the real JWT MCP listener and isolated gas database, plus separate Chrome rehearsals. No synthetic issuer is included in the native export. Live Cognito and Forge/export rehearsals remain the workshop's user acceptance evidence.

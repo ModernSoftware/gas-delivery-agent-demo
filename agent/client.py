@@ -16,7 +16,7 @@ from mcp.client.streamable_http import streamable_http_client
 from strands import Agent
 from strands.hooks import AfterModelCallEvent, AfterToolCallEvent, BeforeModelCallEvent, BeforeToolCallEvent, HookProvider
 from strands.tools.executors.sequential import SequentialToolExecutor
-from strands.tools.mcp import MCPClient
+from mcp_client import ManagedMCPClient
 
 from auth import AuthenticationError, ClientCredentials, ClientCredentialsAuth
 from diagnostics import error_category
@@ -80,16 +80,24 @@ def local_url(value):
 
 
 @asynccontextmanager
-async def local_transport(url, auth_config=None):
+async def local_transport(url, auth_config=None, diagnostic=None):
     # Separate client prevents MCP bearer credentials reaching the token endpoint.
     async with httpx2.AsyncClient(timeout=10, trust_env=False, follow_redirects=False) as token_http:
-        auth = ClientCredentialsAuth(auth_config, token_http) if auth_config else None
-        async with httpx2.AsyncClient(timeout=30, trust_env=False, follow_redirects=False, auth=auth) as http:
+        auth = (auth_config if isinstance(auth_config, httpx2.Auth)
+                else ClientCredentialsAuth(auth_config, token_http) if auth_config else None)
+        async def report(response):
+            if diagnostic and response.status_code >= 400:
+                # Fixed categories only; never read/log response bodies, headers,
+                # token values, authorization codes or tool arguments.
+                diagnostic(f'MCP_HTTP_{response.status_code}')
+
+        async with httpx2.AsyncClient(timeout=30, trust_env=False, follow_redirects=False, auth=auth,
+                                     event_hooks={'response': [report]}) as http:
             async with streamable_http_client(url, http_client=http) as streams:
                 yield streams
 
 
-def connect(url, *, checkout=False, application=False, tracking=False, auth_config=None):
+def connect(url, *, checkout=False, application=False, tracking=False, auth_config=None, diagnostic=None):
     local_url(url)
 
     try:
@@ -99,8 +107,8 @@ def connect(url, *, checkout=False, application=False, tracking=False, auth_conf
     if auth_config and auth_config.endpoint != url:
         raise DemoError('La configuración OAuth pertenece a otro endpoint MCP.')
 
-    client = MCPClient(
-        lambda: local_transport(url, auth_config),
+    client = ManagedMCPClient(
+        lambda: local_transport(url, auth_config, diagnostic),
         startup_timeout=10,
         tool_filters={'allowed': sorted(READ_TOOLS | ({'quote_order'} if checkout else set())
                                         | ({'create_order'} if application else set())
@@ -132,18 +140,27 @@ def collect_pages(fetch, items_key=None):
     raise DemoError('El servidor no completó la paginación de capacidades.')
 
 
-def read_profile(client):
+def read_profile(client, *, diagnostic=None):
     result = client.call_tool_sync(
         'demo-profile', 'get_my_profile', {}, read_timeout_seconds=timedelta(seconds=30)
     )
     profile = result.get('structuredContent')
 
     if result.get('status') != 'success' or not isinstance(profile, dict):
+        if diagnostic:
+            code = profile.get('code') if isinstance(profile, dict) else None
+            category = code if isinstance(code, str) and code in {
+                'IDENTITY_NOT_LINKED', 'IDENTITY_REQUIRED', 'IDENTITY_MODE_MISMATCH',
+                'CUSTOMER_NOT_FOUND', 'CUSTOMER_DISABLED'
+            } else 'TOOL_OR_TRANSPORT_ERROR'
+            diagnostic('PROFILE_ERROR/' + category)
         raise DemoError('No se pudo obtener el perfil. Revisa el cliente configurado en Forge.')
 
     customer = profile.get('customer', {})
 
     if not all(isinstance(customer.get(key), str) for key in ['customerId', 'customerNumber', 'displayName']):
+        if diagnostic:
+            diagnostic('PROFILE_FORMAT_INVALID')
         raise DemoError('El perfil devuelto no tiene el formato esperado.')
 
     return profile
@@ -173,19 +190,25 @@ class Context:
     tracking: bool = False
 
 
-def preflight(client, *, checkout=False, tracking=False):
+def preflight(client, *, checkout=False, tracking=False, diagnostic=None):
+    # Only fixed stage names and allowlisted profile errors reach this callback.
+    # Never echo server error text, resource contents or identity claim values.
+    report = diagnostic or (lambda category: None)
+    report('PREFLIGHT_TOOLS')
     tools = collect_pages(client.list_tools_sync)
 
     expected = READ_TOOLS | ({'quote_order'} if checkout else set()) | ({'get_order_tracking'} if tracking else set())
     if {tool.tool_name for tool in tools} != expected or len(tools) != len(expected):
         raise DemoError('Revisa las herramientas de lectura, quote_order (--checkout) y get_order_tracking (--tracking) en Forge. Consulta Workshop 10 para seguimiento.')
 
+    report('PREFLIGHT_POLICY_DISCOVERY')
     resources = collect_pages(client.list_resources_sync, 'resources')
     policy_resource = next((item for item in resources if str(item.uri) == POLICY_URI), None)
 
     if policy_resource is None or policy_resource.mime_type != 'application/json':
         raise DemoError(f'Publica {POLICY_URI} con MIME application/json en Forge.')
 
+    report('PREFLIGHT_POLICY_READ')
     result = client.read_resource_sync(POLICY_URI)
 
     if (len(result.contents) != 1 or str(result.contents[0].uri) != POLICY_URI
@@ -193,6 +216,7 @@ def preflight(client, *, checkout=False, tracking=False):
             or not hasattr(result.contents[0], 'text')):
         raise DemoError('El recurso de política no coincide con su declaración.')
 
+    report('PREFLIGHT_POLICY_VALIDATE')
     try:
         policy = json.loads(result.contents[0].text)
         valid = (
@@ -216,15 +240,20 @@ def preflight(client, *, checkout=False, tracking=False):
     if not valid:
         raise DemoError('La política no coincide con el modo solicitado. Revisa la versión de guidance.mjs y recarga Forge.')
 
+    report('PREFLIGHT_PROMPT_DISCOVERY')
     prompts = collect_pages(client.list_prompts_sync, 'prompts')
     prompt = next((item for item in prompts if item.name == PROMPT_NAME), None)
 
     if prompt is None or not any(arg.name == 'question' and arg.required for arg in prompt.arguments or []):
         raise DemoError('Publica gas_delivery_assistant con el argumento requerido question.')
 
+    report('PREFLIGHT_PROMPT_RENDER')
     render_prompt(client, 'Comprobar conexión sin invocar un modelo.')
 
-    return Context(tools, policy, read_profile(client), checkout, tracking)
+    report('PREFLIGHT_PROFILE')
+    profile = read_profile(client, diagnostic=diagnostic)
+    report('PREFLIGHT_READY')
+    return Context(tools, policy, profile, checkout, tracking)
 
 
 class ToolBudget(HookProvider):

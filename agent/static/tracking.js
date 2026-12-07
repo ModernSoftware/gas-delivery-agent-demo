@@ -137,6 +137,13 @@ replay.addEventListener('click', () => {
   }, 60);
 });
 window.addEventListener('pagehide', () => { generation++; clearTimeout(timer); stopReplay(); });
+window.addEventListener('gas-session-ended', () => {
+  generation++; clearTimeout(timer); stopReplay();
+  result.hidden = true; current = null; automatic = false;
+  reference.disabled = button.disabled = true;
+  put('#tracking-customer', '');
+  message.textContent = 'La sesión terminó. Vuelve al inicio.';
+});
 
 async function start() {
   try {
