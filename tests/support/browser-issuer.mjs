@@ -38,10 +38,10 @@ export async function startBrowserIssuer(resource, host = '127.0.0.1') {
             || !/^http:\/\/localhost:\d+\/auth\/callback$/.test(p.get('redirect_uri')))
           return send(res, 400, { error: 'invalid_request' });
         const ticket = random(); tickets.set(ticket, Object.fromEntries(p));
-        return send(res, 200, `<!doctype html><html lang="es"><title>Login sintético</title><h1>Usuarios ficticios</h1>
+        return send(res, 200, `<!doctype html><html lang="es"><meta charset="utf-8"><title>Login sintético</title><h1>Usuarios ficticios</h1>
           <a href="/choose?ticket=${ticket}&user=ana">Ana Demo</a>
           <a href="/choose?ticket=${ticket}&user=comercio">Comercio Demo</a>
-          <a href="/choose?ticket=${ticket}&user=unbound">Sin vínculo</a></html>`, { 'content-type': 'text/html' });
+          <a href="/choose?ticket=${ticket}&user=unbound">Sin vínculo</a></html>`, { 'content-type': 'text/html; charset=utf-8' });
       }
       if (req.method === 'GET' && url.pathname === '/choose') {
         const ticket = url.searchParams.get('ticket'), user = url.searchParams.get('user');
