@@ -224,6 +224,8 @@ npm start -- --host localhost --port 5180
 
 For Cognito copy `cognito.json` as `jwt.json` instead. Use 5180 to keep the configured resource and app-client environment aligned. The exported manifest's Python executable must resolve in the extracted folder; use the export README's interpreter setting if needed. On Linux/macOS the environment uses `.venv/bin/python`.
 
+To distinguish the exported listener from Forge, you can use `--port 5190` for this same local lab. In the agent terminal, **after sourcing its environment files**, set `MCPACK_MCP_URL=http://localhost:5190/mcp` and pass `--mcp-url http://localhost:5190/mcp`. These two client settings must agree. With the preconfigured client, moving the listener alone does not require a new Cognito scope: keep the existing validator resource and its matching required scope together. However, the bearer challenge and metadata still advertise the resource URL configured in `jwt.json`, including its original port. This alternate-listener test does not establish automatic discovery on 5190; use the aligned 5180 setup for discovery testing. The eventual public HTTPS endpoint needs deliberately aligned resource, metadata and IdP configuration.
+
 Repeat the two `--check` calls and an order → confirmation → simulated delivery → tracking flow with Forge stopped. The database and simulation operator still belong to the gas demo. Preserve the archive hash, commit SHA and sanitized test output. Missing `jwt.json` must block startup; omitting the token must return 401.
 
 ## 8. Finish the session
@@ -233,3 +235,5 @@ Stop the web app, MCP server, issuer and simulation; `npm run db:down` retains t
 To return to earlier Forge authoring, stop Forge, unset `FORGE_JWT_CONFIG`, set `GAS_IDENTITY_MODE=local` and restart with the original `.env`. Unset `GAS_MCP_AUTH` or set it to `none` for the unauthenticated agent. Do not weaken a running JWT server to make an old test pass.
 
 Acceptance: authenticated Forge and actual exported-pack rehearsals pass, explicit confirmation remains required, both worker languages use the correct customer, and another customer's data remains inaccessible. Then move to customer login/delegation and the temporary AWS/Terraform deployment gate in the [roadmap](../roadmap.md).
+
+Diego's completed rehearsal is recorded in the [Workshop 11 acceptance review](../evidence/workshop-11-jwt-rehearsal.md), distinguishing supplied command results, live observations, CI coverage and artifact provenance limits.
