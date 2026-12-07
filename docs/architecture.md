@@ -42,7 +42,7 @@ In JWT mode, Forge 0.11.0 or standalone MCPack 0.10.0 validates each request and
 
 Export the actual native source, install its locked dependencies, prove it runs with Forge stopped, then containerize that artifact. Terraform will provision an authenticated HTTPS MCP service and durable data for a bounded AWS rehearsal. A locally running Strands agent may call Bedrock inference and the AWS MCP endpoint; hosting the agent itself in AWS is a separate choice.
 
-Cloud infrastructure is not implemented yet. Workshop 12 adds user login to the local website; its live Cognito/export acceptance precedes deployment. The website, checkout and delivery simulation remain loopback-only. There is no deployment toggle that can make the synthetic identity safe for public use.
+Cloud infrastructure is not implemented yet. Workshop 12 adds user login to the local website; its [live identity/ownership rehearsal](evidence/workshop-12-browser-login-rehearsal.md) passed. The final human-login export flow is part of the deployment rehearsal. The website, checkout and delivery simulation remain loopback-only. There is no deployment toggle that can make the synthetic identity safe for public use.
 
 ## Spanish web boundary
 

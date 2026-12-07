@@ -26,7 +26,7 @@ sequenceDiagram
     C->>W: Redirect with one-time code
     W->>C: Exchange code and verifier
     C->>W: Signed tokens
-    W->>W: Verify tokens; create isolated session
+    W->>W: Verify tokens and create isolated session
     U->>W: Chat or confirmation with session cookie
     W->>M: MCP request with user's access token
     M->>P: Verified per-call principal

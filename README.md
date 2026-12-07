@@ -2,7 +2,7 @@
 
 A Spanish-language, local-first lab demonstrating **Modern MCP Forge → MCPack → Strands Agents → Terraform/AWS**. Working fictional provider: **Gas a Casa — Demo**.
 
-**Current stage: Workshop 11 — authenticated MCP calls and per-call customer identity.** Eight Forge-authored Node/Python tools cover products, owned history, quotation, explicit order confirmation and simulated delivery tracking. MCPack **0.10.0** and Forge **0.11.0** supply JWT validation and trusted identity; the demo maps that identity to a customer in PostgreSQL. The agent obtains/renews machine tokens outside the model. Everything remains a local synthetic lab. Human customer login and the temporary Terraform/AWS rehearsal are the next gates before public access.
+**Current stage: Workshop 12 — browser login and customer identity verified locally.** Eight Forge-authored Node/Python tools cover products, owned history, quotation, explicit order confirmation and simulated delivery tracking. MCPack **0.10.0** and Forge **0.11.0** supply JWT validation and trusted identity; the demo maps that identity to a customer in PostgreSQL. The agent handles credentials outside the model, using either the separate machine lab or each signed-in customer's access token. [Live Cognito identity/ownership checks passed](docs/evidence/workshop-12-browser-login-rehearsal.md). The temporary Terraform/AWS rehearsal and publication review are next; everything currently remains a local synthetic lab.
 
 Diego creates the Forge project, declares each tool and wires/tests its handler. Supporting code and infrastructure arrive incrementally through pull requests. His Forge-generated project, native manifest, Node/Python workers and named cases are committed under `gas-mcp-server/`.
 
@@ -17,7 +17,7 @@ git clone https://github.com/ModernSoftware/gas-delivery-agent-demo.git
 cd gas-delivery-agent-demo
 ```
 
-Workshops 1–10 are merged and accepted. Existing contributors should follow [Workshop 11](docs/workshops/11-jwt-identity.md), which preserves the current database. For a new checkout only, create the local environment in Git Bash, macOS or Linux:
+Workshops 1–11 are merged and accepted. Existing contributors can follow [Workshop 12](docs/workshops/12-browser-login.md) for human login, or retain the separate [Workshop 11](docs/workshops/11-jwt-identity.md) machine lab; both preserve the current database. For a new checkout only, create the local environment in Git Bash, macOS or Linux:
 
 ```sh
 cp .env.example .env
@@ -144,4 +144,4 @@ No AWS resources are provisioned. `--check` and the automated tests make no mode
 
 ## Next: dispatch and delivery tracking
 
-Follow [Workshop 10](docs/workshops/10-dispatch-tracking.md) to migrate without resetting data, author `get_order_tracking`, advance the Python simulator, and view a customer-scoped geographic route diagram. Use `npm run simulation -- step` for controlled rehearsal or `npm run simulation -- run` for automatic progress. The chat's `--tracking` option enables the map and tracking tool; `--checkout` remains the independent opt-in for ordering. Existing history is preserved. The next milestone is trusted MCPack identity propagation plus the recorded Forge/MCPack security work, before any public AWS endpoint.
+Follow [Workshop 10](docs/workshops/10-dispatch-tracking.md) to migrate without resetting data, author `get_order_tracking`, advance the Python simulator, and view a customer-scoped geographic route diagram. Use `npm run simulation -- step` for controlled rehearsal or `npm run simulation -- run` for automatic progress. The chat's `--tracking` option enables the map and tracking tool; `--checkout` remains the independent opt-in for ordering. Existing history is preserved. Trusted identity is now available in MCPack 0.10.0 and Forge 0.11.0 and integrated in Workshops 11–12. The next milestone is the temporary AWS deployment and final export rehearsal in the [roadmap](docs/roadmap.md).
