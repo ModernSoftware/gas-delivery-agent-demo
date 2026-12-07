@@ -119,6 +119,18 @@ try {
     }); child.once('error', reject); child.once('exit', resolve);
   });
   assert.equal(status, 0);
+  // Independently verify the successful Comercio UI checkout, not only its MCP receipt.
+  const business = (await isolated.query(`
+    SELECT o.id, o.address_id, o.total_minor, o.payment_status
+    FROM gas_demo.orders o JOIN gas_demo.order_requests r ON r.order_id=o.id
+    WHERE o.customer_id='customer-b'
+  `)).rows;
+  assert.equal(business.length, 1);
+  assert.equal(business[0].address_id, 'address-b');
+  assert.equal(business[0].total_minor, 115000);
+  assert.equal(business[0].payment_status, 'due');
+  assert.equal((await isolated.query('SELECT count(*)::int AS n FROM gas_demo.inventory_reservations WHERE order_id=$1', [business[0].id])).rows[0].n, 1);
+  assert.equal((await isolated.query("SELECT available FROM gas_demo.inventory WHERE sku='EX-ACERO-13'")).rows[0].available, 9);
   console.log('PASS: JWT, Node/Python, dos clientes, rechazos, checkout idempotente, persistencia y agente/web. Sin inferencia ni credenciales en la salida.');
 } finally {
   await Promise.allSettled(clients.map(client => client.close()));

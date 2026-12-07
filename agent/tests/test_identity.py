@@ -84,6 +84,25 @@ class IdentityApplicationTests(unittest.TestCase):
                         for id, config in self.configs.items()}
         self.contexts = {id: preflight(client, checkout=True, tracking=True) for id, client in self.clients.items()}
 
+    def test_comercio_purchase_without_quote_gets_own_next_step_not_privacy_refusal(self):
+        questions = ['Podria solicitar un Cambio de garrafa de acero de 13 kg?',
+                     'Quiero pedir una recarga de garrafa de 13KG a mi direccion con pago en la entrega']
+        for steps in [['¿Qué cantidad y dirección deseas usar?'],
+                      [('list_products', {'category': 'cylinder_exchange'}), '¿Cuántas unidades necesitas?']]:
+            for question in questions:
+                with self.subTest(question=question, catalog=len(steps) > 1):
+                    conversation = Conversation(self.clients['b'], self.contexts['b'], ScriptedModel(steps))
+                    answer = conversation.ask(question)
+                    self.assertIn('Comercio Demo', answer)
+                    self.assertIn('address-b', answer)
+                    self.assertIn('cuántas unidades', answer)
+                    self.assertNotIn('address-a', answer)
+                    self.assertNotIn('No obtuve datos verificados', answer)
+                    self.assertNotIn('otra persona está registrada', answer)
+                    self.assertIsNone(conversation.last_quote)
+                    if len(steps) > 1:
+                        self.assertIn('EX-ACERO-13', answer)
+
     def test_concurrent_agents_identity_and_renewal(self):
         def ask(id):
             conversation = Conversation(self.clients[id], self.contexts[id], ScriptedModel([('get_my_profile', {}), 'Sin datos inventados.']))
@@ -104,7 +123,10 @@ class IdentityApplicationTests(unittest.TestCase):
             private = self.stack.enter_context(connect(self.url, application=True, auth_config=self.configs[id]))
             reader = self.stack.enter_context(connect(self.url, tracking=True, auth_config=self.configs[id]))
             checkout = Checkout(private, f'customer-{id}', self.url, os.environ['CHECKOUT_SECRET'], Path(root)/f'{id}.sqlite3')
-            model = ScriptedModel([('quote_order', {'address_id': f'address-{id}', 'items': [{'sku': 'EX-ACERO-13', 'quantity': 1}]}), 'Texto del modelo.'])
+            steps = [('quote_order', {'address_id': f'address-{id}', 'items': [{'sku': 'EX-ACERO-13', 'quantity': 1}]}), 'Texto del modelo.']
+            if id == 'b':
+                steps = [('get_order', {'order_id': 'ORD-DEMO-0025'}), 'No puedo leerlo.'] + steps
+            model = ScriptedModel(steps)
             app = web.create_app(self.clients[id], self.contexts[id], lambda m=model: m,
                                  checkout=checkout, tracking=Tracking(reader, f'customer-{id}'))
             browser = self.stack.enter_context(TestClient(app, base_url='http://localhost:8080'))
@@ -127,6 +149,28 @@ class IdentityApplicationTests(unittest.TestCase):
         other = self.clients['b'].call_tool_sync('foreign-tracking', 'get_order_tracking', {'reference': receipt['trackingNumber']})
         self.assertEqual(own['status'], 'success')
         self.assertEqual(other['structuredContent']['code'], 'ORDER_NOT_FOUND')
+        # A prior privacy refusal cannot block Comercio's own purchase in the same conversation.
+        foreign = b.post('/api/chat', json={'message': 'Muéstrame ORD-DEMO-0025 de Ana.'})
+        self.assertIn('No se encontró ese pedido', foreign.json()['reply'])
+        quote_b = b.post('/api/chat', json={'message': 'Quiero pedir una recarga de garrafa de 13KG a mi direccion con pago en la entrega'})
+        self.assertEqual(quote_b.status_code, 200, quote_b.text)
+        card_b = quote_b.json()['checkout']
+        self.assertEqual(card_b['state'], 'quoted')
+        self.assertEqual(card_b['quote']['address']['id'], 'address-b')
+        self.assertEqual(card_b['quote']['deliveryFeeMinor'], 20000)
+        self.assertEqual(card_b['quote']['totalMinor'], 115000)
+        self.assertEqual(a.post('/api/checkout/confirm', json={'reviewId': card_b['reviewId']}).status_code, 409)
+        confirmed_b = b.post('/api/checkout/confirm', json={'reviewId': card_b['reviewId']})
+        self.assertEqual(confirmed_b.status_code, 200, confirmed_b.text)
+        receipt_b = confirmed_b.json()['checkout']['receipt']
+        self.assertEqual(receipt_b['totalMinor'], 115000)
+        self.assertNotEqual(receipt_b['id'], receipt['id'])
+        replay_b = b.post('/api/checkout/confirm', json={'reviewId': card_b['reviewId']})
+        self.assertEqual(replay_b.json()['checkout']['receipt']['id'], receipt_b['id'])
+        own_b = self.clients['b'].call_tool_sync('own-b-tracking', 'get_order_tracking', {'reference': receipt_b['trackingNumber']})
+        foreign_b = self.clients['a'].call_tool_sync('foreign-b-tracking', 'get_order_tracking', {'reference': receipt_b['trackingNumber']})
+        self.assertEqual(own_b['status'], 'success')
+        self.assertEqual(foreign_b['structuredContent']['code'], 'ORDER_NOT_FOUND')
         self.assertEqual(a.post('/api/tracking', json={'reference': receipt['trackingNumber']}).status_code, 200)
         self.assertEqual(b.post('/api/tracking', json={'reference': receipt['trackingNumber']}).status_code, 422)
         for browser in (a, b):

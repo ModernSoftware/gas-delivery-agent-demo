@@ -13,7 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from client import ToolBudget
 from diagnostics import error_category
-from answer_policy import no_evidence_reply, wants_active_orders
+from answer_policy import no_evidence_reply, wants_active_orders, wants_quote
+from quotes import quote_request_help
 from history import complete_history, ensure_history_start
 from presentation import amount, history_view, local_time, render_facts, without_thinking
 
@@ -29,6 +30,32 @@ def record(result, arguments=None):
 
 
 class PresentationTests(unittest.TestCase):
+    def test_purchase_phrases_select_help_without_turning_confirmation_or_reads_into_quotes(self):
+        for question in ['Podria solicitar un Cambio de garrafa de acero de 13 kg?',
+                         'Quiero pedir una recarga de garrafa de 13KG a mi direccion con pago en la entrega',
+                         'Cotiza 1 unidad de EX-ACERO-13 para address-b', 'Quisiera una cocina portátil']:
+            self.assertTrue(wants_quote(question), question)
+        for question in ['¿Cómo va mi pedido?', '¿Qué cambios de garrafas ofrecen?',
+                         '¿Luis está registrado?', 'Sí, confirma la cotización', 'Descarta la cotización actual']:
+            self.assertFalse(wants_quote(question), question)
+
+    def test_quote_help_uses_own_addresses_and_does_not_claim_approval_or_coverage(self):
+        profile = {'customer': {'displayName': 'Comercio Demo', 'status': 'approved'},
+                   'addresses': [{'id': 'address-b', 'label': 'Comercio ficticio B'}]}
+        help_text = quote_request_help(profile)
+        self.assertIn('address-b', help_text)
+        self.assertNotIn('address-a', help_text)
+        self.assertIn('cuántas unidades', help_text)
+        self.assertNotIn('tiene cobertura', help_text)
+        profile['addresses'].append({'id': 'address-b-2', 'label': 'Sucursal ficticia'})
+        self.assertIn('cuál de tus direcciones', quote_request_help(profile))
+        self.assertNotIn('Puedes decir «mi dirección»', quote_request_help(profile))
+        profile['addresses'] = []
+        self.assertIn('No hay una dirección guardada', quote_request_help(profile))
+        for state in ['disabled', 'pending_review']:
+            profile['customer']['status'] = state
+            self.assertIn('no está aprobada', quote_request_help(profile))
+
     def test_active_statuses_and_absence_require_complete_known_history(self):
         def order(state):
             return {'id': state, 'status': state, 'totalMinor': 100, 'currency': 'UYU',

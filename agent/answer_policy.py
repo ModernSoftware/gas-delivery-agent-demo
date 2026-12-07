@@ -27,6 +27,17 @@ def wants_active_orders(question):
                 and re.search(r'\b(en curso|en proceso|en progreso|en reparto|activos?|pendientes?|por entregar)\b', text))
 
 
+def wants_quote(question):
+    """Select quotation help only; this never supplies arguments or authorizes a write."""
+    text = normalized(question)
+    if re.search(r'\b(confirm\w*|descart\w*|cancel\w*|anul\w*)\b', text):
+        return False
+    if re.search(r'\b(cotiza|cotizame|cotizar|cotizacion|presupuesto)\b', text):
+        return True
+    return bool(re.search(r'\b(pedir|solicitar|comprar|recargar|quiero|quisiera|necesito)\b', text)
+                and re.search(r'\b(garrafas?|cilindros?|recargas?|envases?|cocinas?)\b', text))
+
+
 def no_evidence_reply(question):
     text = normalized(question)
     if text in {'hola', 'buenos dias', 'buenas tardes', 'buenas noches', 'buenas'}:
