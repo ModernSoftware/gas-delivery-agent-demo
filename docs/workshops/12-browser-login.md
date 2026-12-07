@@ -166,9 +166,39 @@ The human-login configuration intentionally keeps the actual MCP endpoint, token
 
 Acceptance requires the live Cognito UI rehearsal and independent export run, in addition to CI. Then proceed to temporary Terraform/AWS deployment and teardown. Leave no instances running. Public signup/approval, real payments, additional identity providers and chat-style improvements remain outside this workshop.
 
+## Troubleshooting login
+
+If Cognito returns to `/?login=failed`, the application could not establish its authenticated MCP session. The landing page should still render and offer sign-in. Earlier Workshop 12 code rejected that final redirect with `Abre esta demostración desde su dirección local.`: browsers preserve cross-site provenance through the entire Cognito redirect chain. Pull the current branch and restart the web process. The fix permits public top-level landing navigation; cross-site API requests, embedded cross-site pages and mutations remain blocked. The automated browser issuer now uses `127.0.0.1` while the app uses `localhost` to exercise a genuine cross-site return, including failed login and logout.
+
+With `--trace`, the backend prints fixed diagnostic categories, never tokens, authorization codes, claims or raw exception bodies:
+
+| Category | Next check |
+| --- | --- |
+| `CALLBACK_CHECK_FAILED` | Start a fresh login from the configured localhost origin; do not replay an old callback. |
+| `TOKEN_EXCHANGE_OR_VALIDATION_FAILED` | Browser client, code grant/PKCE, callback, scopes, issuer, audience and token endpoint. |
+| `TOKENS_VERIFIED` | The provider exchange and local signed-token checks succeeded. MCP session setup follows. |
+| `MCP_HTTP_401` / `MCP_HTTP_403` | Forge's validator profile, allowed browser client, resource and required scopes. |
+| `MCP_HTTP_500` | The MCP server returned an internal failure; inspect its project/catalog/runtime, independently of Cognito sign-in. |
+| `MCP_CONNECT_FAILED` | MCP transport/initialization did not complete. A preceding HTTP category identifies a server response. |
+| `MCP_PREFLIGHT_FAILED` | Connection succeeded; inspect tool/resource/prompt discovery and the enabled issuer + user `sub` + browser client binding. |
+| `CHECKOUT_CONNECT_FAILED` / `TRACKING_CONNECT_FAILED` | A separate application-owned MCP connection failed during setup. |
+| `MCP_SESSION_SETUP_FAILED` | The overall setup failed; use the preceding category to locate the step. |
+| `SESSION_READY` | Login and MCP setup completed. |
+
+Forge's **Ready** source status proves its worker started; it does not prove every exposed MCP request succeeds. To isolate a Forge HTTP 500, stop Forge, then run the same pack and JWT validator from the gas repository on the same port:
+
+```sh
+npm run jwt:serve -- --config .jwt-lab/cognito-users.json
+```
+
+Keep the existing web command and JSON configuration unchanged, and start a fresh login. If standalone works, investigate Forge's exposed catalog/request path. If it also fails, use the new trace categories to check the shared validator, pack and customer bindings. Do not disable JWT to make login pass.
+
+The Strands `MCPClient.stop...was never awaited` warning occurred during cleanup after failed initialization; it was not evidence of a bad Cognito password. The pinned SDK now has a narrow local lifecycle adapter covered by repeated HTTP 500 startup failures and normal MCP integration shutdown tests. No warnings are globally suppressed.
+
 ## References
 
 - [Cognito app clients and grant types](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-client-apps.html)
 - [Authorization endpoint, PKCE and resource binding](https://docs.aws.amazon.com/cognito/latest/developerguide/authorization-endpoint.html)
 - [Token exchange and refresh](https://docs.aws.amazon.com/cognito/latest/developerguide/token-endpoint.html)
 - [Cognito logout](https://docs.aws.amazon.com/cognito/latest/developerguide/logout-endpoint.html)
+- [Fetch Metadata: redirect chains and Sec-Fetch-Site](https://www.w3.org/TR/fetch-metadata/)

@@ -16,7 +16,7 @@ from mcp.client.streamable_http import streamable_http_client
 from strands import Agent
 from strands.hooks import AfterModelCallEvent, AfterToolCallEvent, BeforeModelCallEvent, BeforeToolCallEvent, HookProvider
 from strands.tools.executors.sequential import SequentialToolExecutor
-from strands.tools.mcp import MCPClient
+from mcp_client import ManagedMCPClient
 
 from auth import AuthenticationError, ClientCredentials, ClientCredentialsAuth
 from diagnostics import error_category
@@ -80,17 +80,24 @@ def local_url(value):
 
 
 @asynccontextmanager
-async def local_transport(url, auth_config=None):
+async def local_transport(url, auth_config=None, diagnostic=None):
     # Separate client prevents MCP bearer credentials reaching the token endpoint.
     async with httpx2.AsyncClient(timeout=10, trust_env=False, follow_redirects=False) as token_http:
         auth = (auth_config if isinstance(auth_config, httpx2.Auth)
                 else ClientCredentialsAuth(auth_config, token_http) if auth_config else None)
-        async with httpx2.AsyncClient(timeout=30, trust_env=False, follow_redirects=False, auth=auth) as http:
+        async def report(response):
+            if diagnostic and response.status_code >= 400:
+                # Fixed categories only; never read/log response bodies, headers,
+                # token values, authorization codes or tool arguments.
+                diagnostic(f'MCP_HTTP_{response.status_code}')
+
+        async with httpx2.AsyncClient(timeout=30, trust_env=False, follow_redirects=False, auth=auth,
+                                     event_hooks={'response': [report]}) as http:
             async with streamable_http_client(url, http_client=http) as streams:
                 yield streams
 
 
-def connect(url, *, checkout=False, application=False, tracking=False, auth_config=None):
+def connect(url, *, checkout=False, application=False, tracking=False, auth_config=None, diagnostic=None):
     local_url(url)
 
     try:
@@ -100,8 +107,8 @@ def connect(url, *, checkout=False, application=False, tracking=False, auth_conf
     if auth_config and auth_config.endpoint != url:
         raise DemoError('La configuración OAuth pertenece a otro endpoint MCP.')
 
-    client = MCPClient(
-        lambda: local_transport(url, auth_config),
+    client = ManagedMCPClient(
+        lambda: local_transport(url, auth_config, diagnostic),
         startup_timeout=10,
         tool_filters={'allowed': sorted(READ_TOOLS | ({'quote_order'} if checkout else set())
                                         | ({'create_order'} if application else set())

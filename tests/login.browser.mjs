@@ -16,12 +16,21 @@ try {
   const pages = await Promise.all(contexts.map(c=>c.newPage()));
   const errors = [];
   for (const p of pages) { p.setDefaultTimeout(15000); p.on('pageerror', e=>errors.push(e.message)); }
+  // A failed setup must reach the ordinary landing page, not a boundary error.
+  await pages[0].goto(url);
+  await pages[0].getByRole('link',{name:'Iniciar sesión',exact:true}).click();
+  assert.equal(new URL(pages[0].url()).hostname, '127.0.0.1');
+  await pages[0].getByRole('link',{name:'Sin vínculo',exact:true}).click();
+  await pages[0].waitForURL(url+'/?login=failed');
+  await pages[0].getByRole('link',{name:'Iniciar sesión',exact:true}).waitFor();
+  assert.equal((await contexts[0].request.get(url+'/api/session')).status(),401);
   for (const [i,name] of ['Ana Demo','Comercio Demo'].entries()) {
     const page = pages[i];
     await page.goto(url);
     await page.getByRole('link',{name:'Iniciar sesión',exact:true}).waitFor();
     assert.equal((await contexts[i].request.get(url+'/api/session')).status(), 401);
     await page.getByRole('link',{name:'Iniciar sesión',exact:true}).click();
+    assert.equal(new URL(page.url()).hostname, '127.0.0.1');
     await page.getByRole('link',{name,exact:true}).click();
     await page.waitForURL(url+'/');
     await page.getByText(`Sesión de ${name}`,{exact:true}).waitFor();
@@ -47,5 +56,5 @@ try {
   assert.equal((await contexts[0].request.get(url+'/api/session')).status(),401);
   assert.equal((await (await contexts[1].request.get(url+'/api/session')).json()).customer.displayName,'Comercio Demo');
   assert.deepEqual(errors,[]);
-  console.log('Browser login: two users, desktop/mobile, embedded chat, HttpOnly cookies and logout passed.');
+  console.log('Browser login: cross-site success/failure redirects, two users, desktop/mobile, embedded chat, HttpOnly cookies and logout passed.');
 } finally { await browser.close(); }

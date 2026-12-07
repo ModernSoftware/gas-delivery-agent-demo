@@ -62,7 +62,7 @@ class BrowserConfig:
                     or url.username or url.password or url.query or url.fragment
                     or any(ord(c) <= 32 or ord(c) >= 127 for c in value) or '\\' in value):
                 raise ValueError()
-            local = url.hostname == 'localhost'
+            local = url.hostname in {'localhost', '127.0.0.1', '::1'}
             if url.scheme != 'https' and not (url.scheme == 'http' and local and
                     (value in (self.origin, self.resource) or self.allow_insecure_loopback)):
                 raise ValueError()

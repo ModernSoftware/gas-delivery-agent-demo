@@ -1,6 +1,10 @@
 """User login through a signed synthetic OIDC provider and the actual gas MCP pack."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stdout
 from dataclasses import replace
+import gc
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
 import json
 import os
 from pathlib import Path
@@ -13,6 +17,7 @@ import tempfile
 import threading
 import time
 import unittest
+import warnings
 from unittest.mock import Mock
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -25,9 +30,78 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from auth import AuthenticationError
 from browser_oauth import BrowserConfig, BrowserOAuth, UserCredentials
 from browser_login import BrowserSite, FLOW_COOKIE, LOGIN_COOKIE, BROWSER_COOKIE
+from client import connect
 from test_client import ScriptedModel
 
 ORIGIN = 'http://localhost:8080'
+NAVIGATION = {'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document'}
+
+
+class LoginFailureTests(unittest.TestCase):
+    def test_failed_redirect_lands_on_public_page_without_exposing_internal_error(self):
+        config = BrowserConfig('https://issuer.test/pool', 'https://login.test', 'browser-app',
+                               'http://localhost:5180/mcp', 'http://localhost:5180/mcp/invoke', ORIGIN)
+        oauth = Mock()
+        factory = Mock(side_effect=RuntimeError('private-token-and-backend-details'))
+        site = BrowserSite(config, Mock(), oauth=oauth, bundle_factory=factory, trace=True)
+        self.addCleanup(site.close)
+        browser = self.enterContext(TestClient(site.app(8080), base_url=ORIGIN, follow_redirects=False))
+        login = browser.get('/auth/login')
+        state = parse_qs(urlsplit(login.headers['location']).query)['state'][0]
+        output = io.StringIO()
+        with redirect_stdout(output):
+            response = browser.get('/auth/callback', params={'state': state, 'code': 'private-code'},
+                                   headers=NAVIGATION, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.url.path, '/')
+        self.assertEqual(response.url.query, b'login=failed')
+        self.assertEqual(output.getvalue(), '[Login] TOKENS_VERIFIED\n[Login] MCP_SESSION_SETUP_FAILED\n')
+        self.assertNotIn('private-', response.text + output.getvalue())
+        self.assertEqual(browser.get('/api/session').status_code, 401)
+        self.assertNotIn(LOGIN_COOKIE, browser.cookies)
+        oauth.exchange.return_value.close.assert_called_once()
+        # The OAuth return exception is only for public top-level navigation.
+        for path, headers in [('/api/session', NAVIGATION), ('/auth/session', NAVIGATION),
+                              ('/', {**NAVIGATION, 'sec-fetch-mode': 'cors'}),
+                              ('/', {**NAVIGATION, 'sec-fetch-dest': 'iframe'}),
+                              ('/', {**NAVIGATION, 'origin': 'https://issuer.test'})]:
+            with self.subTest(path=path, headers=headers):
+                self.assertEqual(browser.get(path, headers=headers).status_code, 403)
+        self.assertEqual(browser.post('/', headers=NAVIGATION).status_code, 403)
+
+    def test_http_500_initialization_reports_status_and_closes_without_coroutine_warning(self):
+        class FailedMCP(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get('Content-Length', '0')))
+                self.send_response(500)
+                self.end_headers()
+                self.wfile.write(b'private-response-body')
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(('127.0.0.1', 0), FailedMCP)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            categories = []
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter('always', RuntimeWarning)
+                for _ in range(2):
+                    client = connect(f'http://127.0.0.1:{server.server_port}/mcp',
+                                     auth_config=None, diagnostic=categories.append)
+                    with self.assertLogs('strands', level='ERROR'), self.assertRaises(Exception):
+                        client.start()
+                    self.assertIsNone(client._background_thread)
+                    self.assertIsNone(client._background_thread_event_loop)
+                gc.collect()
+            self.assertGreaterEqual(len(categories), 2)  # SDK may probe before legacy initialization.
+            self.assertEqual(set(categories), {'MCP_HTTP_500'})
+            self.assertEqual([str(w.message) for w in caught if issubclass(w.category, RuntimeWarning)], [])
+        finally:
+            server.shutdown()
+            thread.join()
+            server.server_close()
 
 
 class TokenValidationTests(unittest.TestCase):
@@ -135,9 +209,11 @@ class BrowserLoginTests(unittest.TestCase):
         return redirect.headers['location']
 
     def finish(self, browser, callback):
-        response = browser.get(callback, headers={'sec-fetch-site': 'cross-site',
-                               'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document'})
+        response = browser.get(callback, headers=NAVIGATION)
         self.assertEqual(response.status_code, 303)
+        # Chrome retains cross-site provenance across callback -> landing redirect.
+        landing = browser.get(response.headers['location'], headers=NAVIGATION)
+        self.assertEqual(landing.status_code, 200, landing.text)
         return response
 
     def login(self, browser, user='ana'):

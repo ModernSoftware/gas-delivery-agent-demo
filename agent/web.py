@@ -87,11 +87,14 @@ class LocalBoundary:
         host = request.headers.get('host', '')
         origin = request.headers.get('origin')
         bad_origin = origin is not None and origin != 'http://' + host
-        callback = (request.method == 'GET' and request.url.path in self.callback_paths and origin is None
+        # Fetch Metadata keeps cross-site provenance throughout an OAuth redirect
+        # chain, including callback -> /. Only public top-level GET navigation is
+        # allowed here; API routes, iframes and mutations retain their guards.
+        navigation = (request.method == 'GET' and request.url.path in ('/', *self.callback_paths) and origin is None
                     and request.headers.get('sec-fetch-mode') in (None, 'navigate')
                     and request.headers.get('sec-fetch-dest') in (None, 'document'))
         blocked = (host not in self.hosts or bad_origin
-                   or (request.headers.get('sec-fetch-site') == 'cross-site' and not callback)
+                   or (request.headers.get('sec-fetch-site') == 'cross-site' and not navigation)
                    or (request.method == 'POST' and origin != 'http://' + host))
 
         async def secure_send(message):

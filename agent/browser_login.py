@@ -43,9 +43,15 @@ class Bundle:
         self.active = 0
         self.retired = False
         self.created = time.monotonic()
+        trace = options.get('trace', False)
+        def diagnostic(category):
+            if trace:
+                print(f'[Login] {category}', flush=True)
+        stage = 'MCP_CONNECT'
         try:
             client = self.stack.enter_context(connect(credentials.endpoint, checkout=checkout,
-                                                      tracking=tracking, auth_config=credentials))
+                                                      tracking=tracking, auth_config=credentials, diagnostic=diagnostic))
+            stage = 'MCP_PREFLIGHT'
             self.context = preflight(client, checkout=checkout, tracking=tracking)
             self.client = client
             customer = self.context.profile['customer']['customerId']
@@ -57,14 +63,19 @@ class Bundle:
             self.checkout = None
             reader = None
             if checkout:
-                private = self.stack.enter_context(connect(credentials.endpoint, application=True, auth_config=credentials))
+                stage = 'CHECKOUT_CONNECT'
+                private = self.stack.enter_context(connect(credentials.endpoint, application=True, auth_config=credentials,
+                                                           diagnostic=diagnostic))
                 self.checkout = Checkout(private, customer, credentials.endpoint, secret, journal)
             if tracking:
-                connection = self.stack.enter_context(connect(credentials.endpoint, tracking=True, auth_config=credentials))
+                stage = 'TRACKING_CONNECT'
+                connection = self.stack.enter_context(connect(credentials.endpoint, tracking=True, auth_config=credentials,
+                                                              diagnostic=diagnostic))
                 reader = Tracking(connection, customer)
             self.app = create_app(client, self.context, factory, port=port, store=BoundStore(self.session),
                                   checkout=self.checkout, tracking=reader, managed_session=True, **options)
         except Exception:
+            diagnostic(stage + '_FAILED')
             self.close()
             raise
 
@@ -166,6 +177,8 @@ class BrowserSite:
     def callback(self, request):
         bundle = credentials = None
         reserved = False
+        stage = 'CALLBACK_CHECK'
+        trace = self.bundle_options['options'].get('trace', False)
         try:
             query = request.query_params
             flow = request.cookies.get(FLOW_COOKIE, '')
@@ -180,7 +193,11 @@ class BrowserSite:
                     raise AuthenticationError(FAILURE)
                 self.starting += 1
                 reserved = True
+            stage = 'TOKEN_EXCHANGE_OR_VALIDATION'
             credentials = self.oauth.exchange(query['code'], pending.verifier, pending.nonce)
+            if trace:
+                print('[Login] TOKENS_VERIFIED', flush=True)
+            stage = 'MCP_SESSION_SETUP'
             bundle = self.bundle_factory(credentials, pending.browser, self.factory, **self.bundle_options)
             token = secrets.token_urlsafe(32)
             self.retire(request.cookies.get(LOGIN_COOKIE))
@@ -189,7 +206,11 @@ class BrowserSite:
             response = RedirectResponse('/', status_code=303)
             response.set_cookie(LOGIN_COOKIE, token, max_age=SESSION_SECONDS, httponly=True, samesite='lax', path='/')
             response.delete_cookie('gas_demo_session', path='/api')
+            if trace:
+                print('[Login] SESSION_READY', flush=True)
         except Exception:
+            if trace:
+                print(f'[Login] {stage}_FAILED', flush=True)
             if bundle:
                 bundle.close()
             elif credentials:

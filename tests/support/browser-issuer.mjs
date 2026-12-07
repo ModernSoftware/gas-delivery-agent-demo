@@ -3,7 +3,8 @@ import { createServer } from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
 import { generateKeyPair, exportJWK, SignJWT } from 'jose';
 
-export async function startBrowserIssuer(resource) {
+export async function startBrowserIssuer(resource, host = '127.0.0.1') {
+  if (!['127.0.0.1', 'localhost'].includes(host)) throw new Error('Loopback issuer required');
   const { privateKey, publicKey } = await generateKeyPair('RS256');
   const jwk = { ...await exportJWK(publicKey), kid: 'browser-test', alg: 'RS256', use: 'sig' };
   const codes = new Map(), tickets = new Map(), refreshes = new Map();
@@ -75,7 +76,8 @@ export async function startBrowserIssuer(resource) {
     })().catch(() => { if (!res.headersSent) send(res, 400, {}); else res.destroy(); });
   });
   server.requestTimeout = 5000;
-  await new Promise(resolve => server.listen(0, 'localhost', resolve));
-  domain = `http://localhost:${server.address().port}`;
+  await new Promise(resolve => server.listen(0, host, resolve));
+  // 127.0.0.1 issuer -> localhost app is genuinely cross-site in the browser.
+  domain = `http://${host}:${server.address().port}`;
   return { domain, issuer: issuer(), close: () => new Promise(resolve => { server.closeAllConnections(); server.close(resolve); }) };
 }
