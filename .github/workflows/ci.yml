@@ -54,6 +54,12 @@ jobs:
       - run: npm run test:tracking
       - name: JWT identities, isolation, checkout and Strands without inference
         run: npm run test:identity
+      - name: Browser login, user tokens and isolation without Cognito or inference
+        run: npm run test:login
+      - name: Browser authorization-code login and Spanish widget
+        env:
+          GAS_WEB_SCREENSHOTS: ${{ runner.temp }}/gas-web/login
+        run: npm run test:login:browser
       - name: Check Strands and real MCP HTTP without paid inference
         run: npm run test:agent
       - name: Check Spanish website in Chrome with a scripted model and real MCP

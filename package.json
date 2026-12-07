@@ -33,7 +33,9 @@
     "jwt:prepare": "node scripts/jwt-lab.mjs prepare",
     "jwt:issuer": "node scripts/jwt-lab.mjs issuer",
     "jwt:serve": "node --env-file-if-exists=.env scripts/jwt-lab.mjs serve",
-    "test:identity": "node --env-file-if-exists=.env scripts/test-identity.mjs"
+    "test:identity": "node --env-file-if-exists=.env scripts/test-identity.mjs",
+    "test:login": "node --env-file-if-exists=.env scripts/test-login.mjs",
+    "test:login:browser": "node --env-file-if-exists=.env scripts/test-login.mjs --browser"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

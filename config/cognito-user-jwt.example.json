@@ -1,0 +1,9 @@
+{
+  "profile": "cognito-access",
+  "issuer": "https://cognito-idp.us-east-1.amazonaws.com/REPLACE_POOL_ID",
+  "jwksUri": "https://cognito-idp.us-east-1.amazonaws.com/REPLACE_POOL_ID/.well-known/jwks.json",
+  "resource": "http://localhost:5180/mcp",
+  "clientIds": ["REPLACE_BROWSER_APP_CLIENT_ID"],
+  "requiredScopes": ["http://localhost:5180/mcp/invoke"],
+  "allowInsecureLoopback": true
+}

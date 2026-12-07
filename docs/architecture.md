@@ -42,13 +42,15 @@ In JWT mode, Forge 0.11.0 or standalone MCPack 0.10.0 validates each request and
 
 Export the actual native source, install its locked dependencies, prove it runs with Forge stopped, then containerize that artifact. Terraform will provision an authenticated HTTPS MCP service and durable data for a bounded AWS rehearsal. A locally running Strands agent may call Bedrock inference and the AWS MCP endpoint; hosting the agent itself in AWS is a separate choice.
 
-Cloud infrastructure and human customer login/delegation are not implemented yet. The website, checkout and local delivery simulation remain loopback-only. There is no deployment toggle that can make the synthetic identity safe for public use.
+Cloud infrastructure is not implemented yet. Workshop 12 adds user login to the local website; its live Cognito/export acceptance precedes deployment. The website, checkout and delivery simulation remain loopback-only. There is no deployment toggle that can make the synthetic identity safe for public use.
 
 ## Spanish web boundary
 
 `agent/web.py` serves a buildless provider landing page, an iframe-compatible `/chat` and same-origin JSON endpoints. Browser requests carry a session cookie and CSRF header, never a model credential, MCP URL or customer ID. The backend shares the local MCP transport but gives each browser session its own Strands Conversation/model instance and transcript. Synchronous agent work runs off the HTTP event loop, with per-session exclusion and a two-question global concurrency cap. Sessions/history are bounded and ephemeral.
 
-The web listener is fixed to localhost. Host/Origin checks, same-origin framing, request-size limits and plain-text answer rendering constrain this local lab; they are not authentication. All browser sessions in one web process act as that process's configured machine customer in JWT mode, or the fixed fixture customer in local mode. Customer changes require restarting the web backend with different credentials and a fresh browser session. Public deployment and cross-origin embedding wait for per-session human login/delegation and an explicit deployment design.
+The web listener is fixed to localhost. Host/Origin checks, same-origin framing, request-size limits and plain-text answer rendering constrain this local lab; they are not authentication. Without `--login-config`, all browser sessions in one web process act as its configured machine customer in JWT mode, or the fixed fixture customer in local mode. That earlier mode requires a restart to change customer.
+
+With `--login-config`, `browser_login.py` owns a separate MCP/Strands/checkout/tracking bundle for each authenticated browser session. `browser_oauth.py` validates authorization-code/PKCE tokens from configured Cognito endpoints and attaches resource-bound user access tokens to MCP calls, with serialized refresh pinned to the same subject. No process-wide machine credential is used in this mode. MCPack's `cognito-access` profile independently verifies the user access token and supplies the principal for the existing database mapping. The browser receives only an opaque HttpOnly session cookie and CSRF token. See [ADR 003](decisions/003-browser-user-identity.md) and [Workshop 12](workshops/12-browser-login.md). Public HTTPS deployment and cross-origin embedding still require a separate deployment design.
 
 
 ## Optional local web checkout (Workshop 9)

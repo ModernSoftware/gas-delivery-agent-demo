@@ -1,0 +1,8 @@
+{
+  "issuer": "https://cognito-idp.us-east-1.amazonaws.com/REPLACE_POOL_ID",
+  "domain": "https://REPLACE_DOMAIN.auth.us-east-1.amazoncognito.com",
+  "clientId": "REPLACE_BROWSER_APP_CLIENT_ID",
+  "resource": "http://localhost:5180/mcp",
+  "scope": "http://localhost:5180/mcp/invoke",
+  "origin": "http://localhost:8080"
+}

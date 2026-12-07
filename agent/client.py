@@ -83,7 +83,8 @@ def local_url(value):
 async def local_transport(url, auth_config=None):
     # Separate client prevents MCP bearer credentials reaching the token endpoint.
     async with httpx2.AsyncClient(timeout=10, trust_env=False, follow_redirects=False) as token_http:
-        auth = ClientCredentialsAuth(auth_config, token_http) if auth_config else None
+        auth = (auth_config if isinstance(auth_config, httpx2.Auth)
+                else ClientCredentialsAuth(auth_config, token_http) if auth_config else None)
         async with httpx2.AsyncClient(timeout=30, trust_env=False, follow_redirects=False, auth=auth) as http:
             async with streamable_http_client(url, http_client=http) as streams:
                 yield streams

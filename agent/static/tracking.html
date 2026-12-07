@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Seguimiento simulado — Gas a Casa</title>
   <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/session.js" defer></script>
   <script src="/assets/tracking.js" defer></script>
 </head>
 <body>
   <main class="tracking-shell">
     <header class="tracking-header"><div><p class="eyebrow">GAS A CASA · DEMO</p><h1>Tu entrega simulada</h1></div><a href="/chat">Volver al chat</a></header>
     <p id="tracking-customer">Conectando…</p>
+    <div id="session-bar" class="notice" hidden><span id="session-name"></span> <a id="login" href="/auth/login" target="_top">Iniciar sesión</a><button id="logout" hidden>Cerrar sesión</button></div>
     <p>Coordenadas y rutas ficticias sobre las zonas del escenario de Montevideo. Este mapa no representa calles ni tráfico real. Consultarlo no invoca al modelo.</p>
     <form id="tracking-form" class="tracking-search">
       <label for="reference">Número de pedido o seguimiento</label>

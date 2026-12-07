@@ -102,6 +102,8 @@ npm run test:identity
 
 The second command runs an isolated signed-token/Node/Python/Strands/web integration suite with no cloud credentials or model inference. It needs the database and both Python environments. Authentication does not authorize an order automatically: the explicit confirmation button or trusted CLI confirmation is still required. No identity-provisioning or simulation tool is exposed to the model. A machine identity is not a substitute for individual browser login; see [ADR 002](docs/decisions/002-jwt-machine-identity.md).
 
+[Workshop 12](docs/workshops/12-browser-login.md) adds **Iniciar sesión** to the Spanish page using a separate Cognito authorization-code/PKCE app client in the same pool. Start the web app with `--login-config` to require a distinct user session for the assistant, checkout and tracking. Access/refresh tokens remain in the backend; each user's access token reaches MCPack and its subject maps to an existing gas customer. The machine lab remains available separately. Configuration templates are in `config/`; `npm run test:login` and `npm run test:login:browser` exercise the new flow without AWS or inference. See [ADR 003](docs/decisions/003-browser-user-identity.md) for session and recovery boundaries.
+
 ## Daily commands
 
 | Command | Effect |
