@@ -13,6 +13,10 @@ import { buildDataset } from './lib/scenario.mjs';
 import { testPool } from '../tests/support/checkout-worker.mjs';
 
 localConfig();
+// Baseline suites retain the original local-authoring contract.
+process.env.GAS_IDENTITY_MODE = 'local';
+process.env.GAS_MCP_AUTH = 'none';
+
 const root = new URL('../', import.meta.url);
 const source = new URL('gas-mcp-server/native/gas-delivery/', root);
 const temporary = new URL(`.mcpack-test-${randomUUID()}/`, source);

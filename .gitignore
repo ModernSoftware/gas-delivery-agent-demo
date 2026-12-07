@@ -21,3 +21,5 @@ artifacts/
 .mcpack-test-*.json
 
 .mcpack-test-*/
+
+.jwt-lab/

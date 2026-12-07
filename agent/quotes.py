@@ -10,6 +10,28 @@ CHECKOUT_NOTICE = ('Datos y entregas ficticios. Una cotización no crea pedidos 
                    'Solo el botón de confirmación puede enviar un pedido; pago al entregar, sin cobros en línea.')
 
 
+def quote_request_help(profile):
+    """A controlled next step using the freshly verified own profile, never model prose."""
+    customer = profile['customer']
+    if customer.get('status') != 'approved':
+        return 'La cuenta no está aprobada para cotizar o crear pedidos.'
+    lines = [f"Esta consulta todavía no generó una nueva cotización para {label(customer['displayName'])}.",
+             'Para prepararla, indica el producto y cuántas unidades necesitas. Puedes usar el SKU del catálogo.']
+    addresses = profile.get('addresses', [])
+    if not addresses:
+        lines.append('No hay una dirección guardada en tu perfil. Se necesita una antes de cotizar.')
+    elif len(addresses) == 1:
+        address = addresses[0]
+        lines.append(f"Tu dirección guardada es {label(address['label'])} [{label(address['id'])}]. "
+                     'Puedes decir «mi dirección» para usarla.')
+    else:
+        lines.append('Indica cuál de tus direcciones guardadas quieres usar:')
+        lines.extend(f"- {label(address['label'])} [{label(address['id'])}]." for address in addresses)
+    lines.append('Si ya diste esos datos, vuelve a pedir «Cotiza [cantidad] de [SKU] para [dirección]». '
+                 'El pedido solo se enviará cuando revises la cotización y pulses su botón de confirmación.')
+    return '\n'.join(lines)
+
+
 def valid_quote(value, customer_id):
     q = copy.deepcopy(value)
     if (not isinstance(q, dict) or q.get('customerId') != customer_id

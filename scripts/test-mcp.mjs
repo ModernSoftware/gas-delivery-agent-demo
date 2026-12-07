@@ -7,6 +7,10 @@ import { resolve } from 'node:path';
 import { localConfig } from './lib/local-config.mjs';
 import { createIsolatedPack } from '../tests/support/isolated-pack.mjs';
 
+// Baseline suites retain the original local-authoring contract.
+process.env.GAS_IDENTITY_MODE = 'local';
+process.env.GAS_MCP_AUTH = 'none';
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 const source = new URL('../gas-mcp-server/native/gas-delivery/', import.meta.url);
 let isolated;
@@ -14,8 +18,8 @@ let isolated;
 try {
   const [major, minor] = process.versions.node.split('.').map(Number);
 
-  if (major < 22 || (major === 22 && minor < 16))
-    throw new Error('Use Node 22.16+ for this repository. Check the active terminal with node --version.');
+  if (major < 22 || (major === 22 && minor < 17))
+    throw new Error('Use Node 22.17+ for this repository. Check the active terminal with node --version.');
 
   try {
     import.meta.resolve('@modelcontextprotocol/sdk/client/index.js');

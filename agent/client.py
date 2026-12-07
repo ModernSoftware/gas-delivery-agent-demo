@@ -18,11 +18,12 @@ from strands.hooks import AfterModelCallEvent, AfterToolCallEvent, BeforeModelCa
 from strands.tools.executors.sequential import SequentialToolExecutor
 from strands.tools.mcp import MCPClient
 
+from auth import AuthenticationError, ClientCredentials, ClientCredentialsAuth
 from diagnostics import error_category
-from answer_policy import no_evidence_reply, wants_active_orders
+from answer_policy import no_evidence_reply, wants_active_orders, wants_quote
 from history import complete_history, ensure_history_start
 from presentation import NOTICE, render_facts
-from quotes import CHECKOUT_NOTICE, valid_quote, quote_view
+from quotes import CHECKOUT_NOTICE, valid_quote, quote_view, quote_request_help
 
 POLICY_URI = 'mcpack://gas-delivery/demo_policy'
 PROMPT_NAME = 'gas_delivery_assistant'
@@ -79,18 +80,27 @@ def local_url(value):
 
 
 @asynccontextmanager
-async def local_transport(url):
-    # A local MCP connection must not follow redirects or use a corporate proxy.
-    async with httpx2.AsyncClient(timeout=30, trust_env=False, follow_redirects=False) as http:
-        async with streamable_http_client(url, http_client=http) as streams:
-            yield streams
+async def local_transport(url, auth_config=None):
+    # Separate client prevents MCP bearer credentials reaching the token endpoint.
+    async with httpx2.AsyncClient(timeout=10, trust_env=False, follow_redirects=False) as token_http:
+        auth = ClientCredentialsAuth(auth_config, token_http) if auth_config else None
+        async with httpx2.AsyncClient(timeout=30, trust_env=False, follow_redirects=False, auth=auth) as http:
+            async with streamable_http_client(url, http_client=http) as streams:
+                yield streams
 
 
-def connect(url, *, checkout=False, application=False, tracking=False):
+def connect(url, *, checkout=False, application=False, tracking=False, auth_config=None):
     local_url(url)
 
-    return MCPClient(
-        lambda: local_transport(url),
+    try:
+        auth_config = auth_config or ClientCredentials.from_environment(url)
+    except AuthenticationError as error:
+        raise DemoError(str(error)) from None
+    if auth_config and auth_config.endpoint != url:
+        raise DemoError('La configuración OAuth pertenece a otro endpoint MCP.')
+
+    client = MCPClient(
+        lambda: local_transport(url, auth_config),
         startup_timeout=10,
         tool_filters={'allowed': sorted(READ_TOOLS | ({'quote_order'} if checkout else set())
                                         | ({'create_order'} if application else set())
@@ -98,6 +108,8 @@ def connect(url, *, checkout=False, application=False, tracking=False):
         application_name='gas-delivery-demo-agent',
         application_version='0.1.0'
     )
+    client.gas_identity_source = 'verified_principal_mapping' if auth_config else 'server_configuration'
+    return client
 
 
 def collect_pages(fetch, items_key=None):
@@ -197,6 +209,9 @@ def preflight(client, *, checkout=False, tracking=False):
         )
     except (ValueError, KeyError, TypeError):
         valid = False
+
+    if getattr(client, 'gas_identity_source', None) == 'verified_principal_mapping':
+        valid = valid and policy.get('identitySource') == 'verified_principal_mapping'
 
     if not valid:
         raise DemoError('La política no coincide con el modo solicitado. Revisa la versión de guidance.mjs y recarga Forge.')
@@ -319,7 +334,14 @@ class Conversation:
             system = system.replace('No prometas entregas próximas ni invites a crear pedidos.', 'No prometas entregas próximas.')
             system += ('\nPuedes usar quote_order para cotizar una dirección propia, SKU y cantidades explícitas. '
                        'Usa perfil y catálogo para resolver los datos; no inventes SKU ni cantidades. '
-                       'Si faltan datos, no cotices todavía. Nunca uses create_order. '
+                       'Pedir, solicitar o comprar una garrafa nueva es una solicitud de cotización, no una autorización. '
+                       'Pedir una recarga o cambio de garrafa/cilindro también permite preparar una cotización: '
+                       'consulta cylinder_exchange en el catálogo. No rechaces cotizar porque crear el pedido esté reservado a la aplicación. '
+                       '«Una recarga», «un cambio» o «una unidad» indican cantidad 1; una capacidad como 13 kg no es una cantidad. '
+                       'Para «mi dirección», consulta get_my_profile: si hay exactamente una dirección guardada, usa esa; '
+                       'si hay varias y no se eligió una, pide aclaración. Nunca reutilices la dirección de otro cliente. '
+                       'Una negativa sobre datos de otra persona no impide una nueva consulta o cotización propia. '
+                       'Si faltan datos, pide solo los que faltan y no cotices todavía. Nunca uses create_order. '
                        'Una cotización es una propuesta, incluso si el usuario dice confirmar en el chat. '
                        'Solo la aplicación autoriza desde el botón de confirmación; no tienes esa herramienta.')
         if self.context.tracking:
@@ -404,6 +426,12 @@ class Conversation:
                     text = quote_view(q) + '\n\n' + CHECKOUT_NOTICE
                 except (KeyError, TypeError, ValueError, OverflowError):
                     text = 'La cotización no tiene un formato verificable. Solicita una nueva.'
+            elif (not quotes and not limited and wants_quote(question)
+                  and all(r['result'].get('status') == 'success' for r in records)):
+                # A model clarification is not a verified factual answer. Provide a safe
+                # next step instead of silently replacing it with an unrelated privacy refusal.
+                help_text = quote_request_help(current)
+                text = ((text.removesuffix(NOTICE).rstrip() + '\n\n') if text else '') + help_text + '\n\n' + CHECKOUT_NOTICE
             elif text is None and not self.budget.blocked:
                 text = (no_evidence_reply(question) + '\nPara cotizar indica el producto, la cantidad y una dirección guardada. '
                         'Para confirmar una cotización usa su botón; escribir sí en el chat no crea pedidos.')

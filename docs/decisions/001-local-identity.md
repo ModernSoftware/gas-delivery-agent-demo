@@ -1,6 +1,6 @@
 # ADR 001: Fixed synthetic identity first; trusted MCPack identity before deployment
 
-Status: accepted for this experiment, 17 November 2026.
+Status: accepted for initial authoring, 17 November 2026. Extended by [ADR 002](002-jwt-machine-identity.md) on 6 December 2026: the required framework identity channel and local application mapping are now implemented. Public customer login/deployment remain gated.
 
 ## Decision
 

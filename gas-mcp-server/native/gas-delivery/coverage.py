@@ -5,15 +5,17 @@ from urllib.parse import urlsplit
 import psycopg
 from psycopg.rows import dict_row
 from shapely.geometry import Point, shape
+from services.identity import IdentityError, identity_mode, resolve_customer
 
 
 def create_worker(context):
     if os.environ.get('APP_ENV') != 'local':
         raise RuntimeError('Este ejemplo requiere APP_ENV=local.')
 
-    customer_id = os.environ.get('DEMO_CUSTOMER_ID')
+    mode = identity_mode()
+    fixed_customer = os.environ.get('DEMO_CUSTOMER_ID')
 
-    if customer_id not in {f'customer-{letter}' for letter in 'abcde'}:
+    if mode == 'local' and fixed_customer not in {f'customer-{letter}' for letter in 'abcde'}:
         raise RuntimeError('Configura un cliente ficticio válido.')
 
     database_url = os.environ.get('DATABASE_URL', '')
@@ -40,6 +42,11 @@ def create_worker(context):
             row_factory=dict_row
         ) as connection:
             connection.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+            try:
+                customer_id = resolve_customer(connection, mode, fixed_customer, call)
+            except IdentityError as error:
+                return result({'code': error.code, 'message': str(error)}, is_error=True)
+
             address = connection.execute(
                 '''SELECT id, latitude, longitude
                    FROM gas_demo.addresses

@@ -7,6 +7,10 @@ import { serveHttp } from '@modern-software/mcpack';
 import { localConfig } from './lib/local-config.mjs';
 import { createIsolatedPack } from '../tests/support/isolated-pack.mjs';
 
+// Baseline suites retain the original local-authoring contract.
+process.env.GAS_IDENTITY_MODE = 'local';
+process.env.GAS_MCP_AUTH = 'none';
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 const source = new URL('../gas-mcp-server/native/gas-delivery/', import.meta.url);
 const interpreter = process.platform === 'win32' ? '.venv/Scripts/python.exe' : '.venv/bin/python';

@@ -5,7 +5,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=22.16.0"
+    "node": ">=22.17.0"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
@@ -28,11 +28,16 @@
     "simulation": "node --env-file-if-exists=.env scripts/simulate.mjs",
     "test:tracking": "node --env-file-if-exists=.env scripts/test-web-checkout.mjs --tracking",
     "test:tracking:browser": "node --env-file-if-exists=.env scripts/test-web-checkout.mjs --tracking --browser",
-    "test:web-checkout:browser": "node --env-file-if-exists=.env scripts/test-web-checkout.mjs --browser"
+    "test:web-checkout:browser": "node --env-file-if-exists=.env scripts/test-web-checkout.mjs --browser",
+    "identity:bind": "node --env-file-if-exists=.env scripts/bind-identity.mjs",
+    "jwt:prepare": "node scripts/jwt-lab.mjs prepare",
+    "jwt:issuer": "node scripts/jwt-lab.mjs issuer",
+    "jwt:serve": "node --env-file-if-exists=.env scripts/jwt-lab.mjs serve",
+    "test:identity": "node --env-file-if-exists=.env scripts/test-identity.mjs"
   },
   "devDependencies": {
-    "playwright-core": "1.64.1",
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@modern-software/mcpack": "0.9.1"
+    "@modern-software/mcpack": "0.10.0",
+    "playwright-core": "1.64.1"
   }
 }
