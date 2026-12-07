@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { databaseUrl } from './services/runtime.mjs';
 import { createIdentityService } from './services/identity.mjs';
 import { createCustomerService } from './services/customer-service.mjs';
 import { createOrderService } from './services/order-service.mjs';
@@ -6,17 +7,7 @@ import { createOrderService } from './services/order-service.mjs';
 const { Pool } = pg;
 
 export function createWorker(context) {
-  if (process.env.APP_ENV !== 'local') {
-    throw new Error('Este ejemplo requiere APP_ENV=local.');
-  }
-
-  const connectionString = process.env.DATABASE_URL;
-  const url = new URL(connectionString ?? '');
-
-  if (url.protocol !== 'postgresql:' || url.hostname !== '127.0.0.1'
-      || url.pathname !== '/gas_delivery_demo' || url.search || url.hash) {
-    throw new Error('Configura la base local de demostración.');
-  }
+  const connectionString = databaseUrl();
 
   const pool = new Pool({
     connectionString,

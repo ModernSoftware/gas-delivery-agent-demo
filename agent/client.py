@@ -98,7 +98,11 @@ async def local_transport(url, auth_config=None, diagnostic=None):
 
 
 def connect(url, *, checkout=False, application=False, tracking=False, auth_config=None, diagnostic=None):
-    local_url(url)
+    from endpoints import mcp_endpoint
+    try:
+        target = mcp_endpoint(url)
+    except ValueError as error:
+        raise DemoError(str(error)) from None
 
     try:
         auth_config = auth_config or ClientCredentials.from_environment(url)
@@ -106,6 +110,8 @@ def connect(url, *, checkout=False, application=False, tracking=False, auth_conf
         raise DemoError(str(error)) from None
     if auth_config and auth_config.endpoint != url:
         raise DemoError('La configuración OAuth pertenece a otro endpoint MCP.')
+    if target.scheme == 'https' and not auth_config:
+        raise DemoError('El endpoint remoto requiere autenticación OAuth explícita.')
 
     client = ManagedMCPClient(
         lambda: local_transport(url, auth_config, diagnostic),

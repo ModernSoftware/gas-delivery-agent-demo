@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 
 function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(e =>
-    ['.git','node_modules','.venv'].includes(e.name) ? [] : e.isDirectory() ? files(join(dir,e.name)) : [join(dir,e.name)]);
+    ['.git','node_modules','.venv','.cloud','.terraform'].includes(e.name) ? [] : e.isDirectory() ? files(join(dir,e.name)) : [join(dir,e.name)]);
 }
 
 for (const file of files(root)) {

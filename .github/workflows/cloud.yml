@@ -1,0 +1,70 @@
+name: AWS rehearsal package
+on:
+  push:
+    branches: [main, 'feat/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.0
+      - run: terraform -chdir=infra/aws fmt -check -recursive
+      - run: terraform -chdir=infra/aws init -backend=false -input=false -lockfile=readonly
+      - run: terraform -chdir=infra/aws validate
+      - name: Offline plan assertions, no AWS credentials
+        run: terraform -chdir=infra/aws test
+  exported-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ModernSoftware/modern-mcp-forge
+          ref: v0.11.0
+          path: forge-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - name: Install published Forge exporter
+        working-directory: forge-source
+        run: |
+          bun install --frozen-lockfile
+          bun x svelte-kit sync
+      - name: Export actual mixed-language pack through Forge
+        run: bun tests/support/forge-cloud-export.mjs forge-source . /tmp/gas-export.tar.gz
+      - name: Prepare and build offline cloud artifact
+        run: |
+          python - <<'PY'
+          import json, subprocess
+          c = json.load(open('deploy/rehearsal.example.json'))
+          c.update(hostname='gas.example.com', hostedZoneId='ZEXAMPLE',
+                   issuer='https://cognito-idp.us-east-1.amazonaws.com/us-east-1_TEST',
+                   domain='https://test.auth.us-east-1.amazoncognito.com', clientId='browserclient',
+                   sourceCommit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
+          json.dump(c,open('/tmp/gas-config.json','w'))
+          PY
+          python scripts/cloud.py prepare --export /tmp/gas-export.tar.gz --config /tmp/gas-config.json
+          python scripts/cloud.py build
+      - name: Container persistence, Node/Python, checkout, dispatch and authentication boundary
+        run: python scripts/test-cloud-container.py
+      - name: Save non-secret build provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud-build-provenance
+          path: .cloud/evidence.json
+          retention-days: 7

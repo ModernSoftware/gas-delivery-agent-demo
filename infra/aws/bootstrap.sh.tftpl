@@ -1,0 +1,49 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+mkdir -p /opt/gas
+chmod 700 /opt/gas
+cat >/etc/systemd/system/gas-stop.service <<'EOF'
+[Unit]
+Description=Stop the disposable gas rehearsal instance
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/shutdown -h now
+EOF
+cat >/etc/systemd/system/gas-stop.timer <<'EOF'
+[Unit]
+Description=Cost backstop, not a substitute for Terraform destroy
+[Timer]
+OnBootSec=${hours}h
+Unit=gas-stop.service
+[Install]
+WantedBy=timers.target
+EOF
+systemctl daemon-reload
+systemctl enable --now gas-stop.timer
+dnf install -y docker
+systemctl enable --now docker
+for attempt in {1..12}; do
+  aws s3 cp 's3://${bucket}/${key}' /opt/gas/bundle.tar.gz --region '${region}' --only-show-errors && break
+  sleep 5
+done
+echo '${bundle_hash}  /opt/gas/bundle.tar.gz' | sha256sum --check --status
+tar -xzf /opt/gas/bundle.tar.gz -C /opt/gas
+chmod 755 /opt/gas/compose
+cat >/etc/systemd/system/gas-demo.service <<'EOF'
+[Unit]
+Description=Exported MCPack gas demonstration
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/gas
+ExecStart=/usr/bin/python3 /opt/gas/host.py ${region} ${parameter}
+TimeoutStartSec=600
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable --now gas-demo.service

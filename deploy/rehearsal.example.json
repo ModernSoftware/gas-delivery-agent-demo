@@ -1,0 +1,13 @@
+{
+  "name": "gas-rehearsal",
+  "region": "us-east-1",
+  "accountId": "123456789012",
+  "hostname": "gas-demo.example.com",
+  "hostedZoneId": "Z_REPLACE_WITH_EXISTING_PUBLIC_ZONE",
+  "issuer": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_REPLACE",
+  "domain": "https://REPLACE.auth.us-east-1.amazoncognito.com",
+  "clientId": "REPLACE_WITH_BROWSER_APP_CLIENT_ID",
+  "sourceCommit": "REPLACE_WITH_GAS_COMMIT_SHA",
+  "forgeVersion": "0.11.0",
+  "stopAfterHours": 8
+}

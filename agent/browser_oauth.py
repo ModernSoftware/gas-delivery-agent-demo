@@ -16,6 +16,7 @@ import httpx2
 import jwt
 
 from auth import AuthenticationError
+from endpoints import mcp_endpoint
 
 
 FAILURE = 'No se pudo verificar la sesión. Inicia sesión de nuevo.'
@@ -52,9 +53,8 @@ class BrowserConfig:
             raise ValueError()
         if self.origin != f'http://localhost:{port}' or self.resource != endpoint:
             raise ValueError()
-        target = urlsplit(self.resource)
-        if (target.scheme != 'http' or target.hostname != 'localhost' or target.path != '/mcp'
-                or not target.port):
+        target = mcp_endpoint(self.resource)
+        if target.scheme == 'http' and (target.hostname != 'localhost' or not target.port):
             raise ValueError()
         for value in (self.issuer, self.domain, self.resource, self.origin):
             url = urlsplit(value)

@@ -15,6 +15,7 @@ if (not re.fullmatch('checkout_test_[a-f0-9]{32}', schema)
         or not path.parent.parent.name.startswith('.mcpack-test-')):
     raise RuntimeError('Disposable simulation required')
 spec = importlib.util.spec_from_file_location('simulation_under_test', path)
+sys.path.insert(0, str(path.parent))
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 data = json.load(sys.stdin)
