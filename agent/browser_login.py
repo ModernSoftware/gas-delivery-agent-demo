@@ -52,7 +52,7 @@ class Bundle:
             client = self.stack.enter_context(connect(credentials.endpoint, checkout=checkout,
                                                       tracking=tracking, auth_config=credentials, diagnostic=diagnostic))
             stage = 'MCP_PREFLIGHT'
-            self.context = preflight(client, checkout=checkout, tracking=tracking)
+            self.context = preflight(client, checkout=checkout, tracking=tracking, diagnostic=diagnostic)
             self.client = client
             customer = self.context.profile['customer']['customerId']
             # Recovery requires this browser nonce AND a fresh login for the same verified

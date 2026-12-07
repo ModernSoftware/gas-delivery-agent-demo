@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from auth import AuthenticationError
 from browser_oauth import BrowserConfig, BrowserOAuth, UserCredentials
 from browser_login import BrowserSite, FLOW_COOKIE, LOGIN_COOKIE, BROWSER_COOKIE
-from client import connect
+from client import connect, read_profile, DemoError
 from test_client import ScriptedModel
 
 ORIGIN = 'http://localhost:8080'
@@ -38,6 +38,20 @@ NAVIGATION = {'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec
 
 
 class LoginFailureTests(unittest.TestCase):
+    def test_profile_diagnostics_allowlist_codes_without_echoing_server_data(self):
+        for code, expected in [('IDENTITY_NOT_LINKED', 'IDENTITY_NOT_LINKED'),
+                               ('IDENTITY_MODE_MISMATCH', 'IDENTITY_MODE_MISMATCH'),
+                               ('private-unrecognized-code', 'TOOL_OR_TRANSPORT_ERROR')]:
+            with self.subTest(code=code):
+                client = Mock()
+                client.call_tool_sync.return_value = {'status': 'error',
+                    'structuredContent': {'code': code, 'message': 'private-provider-details'},
+                    'content': [{'text': 'Bearer private-token'}]}
+                categories = []
+                with self.assertRaises(DemoError):
+                    read_profile(client, diagnostic=categories.append)
+                self.assertEqual(categories, ['PROFILE_ERROR/' + expected])
+
     def test_failed_redirect_lands_on_public_page_without_exposing_internal_error(self):
         config = BrowserConfig('https://issuer.test/pool', 'https://login.test', 'browser-app',
                                'http://localhost:5180/mcp', 'http://localhost:5180/mcp/invoke', ORIGIN)
@@ -242,7 +256,16 @@ class BrowserLoginTests(unittest.TestCase):
         self.assertIn('failed', self.finish(self.b, callback).headers['location'])
         self.assertEqual(self.b.get('/api/session').status_code, 401)
         callback = self.begin(self.b, 'unbound')
-        self.assertIn('failed', self.finish(self.b, callback).headers['location'])
+        self.site.bundle_options['options']['trace'] = True
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertIn('failed', self.finish(self.b, callback).headers['location'])
+        trace = output.getvalue()
+        self.assertIn('[Login] PREFLIGHT_PROFILE\n[Login] PROFILE_ERROR/IDENTITY_NOT_LINKED\n', trace)
+        self.assertIn('[Login] MCP_PREFLIGHT_FAILED\n', trace)
+        self.assertNotIn('PREFLIGHT_READY', trace)
+        self.assertNotIn('user-unbound', trace)
+        self.assertNotIn('Bearer ', trace)
         self.assertEqual(self.b.get('/api/session').status_code, 401)
 
     def test_two_users_checkout_tracking_refresh_logout_and_restart_recovery(self):

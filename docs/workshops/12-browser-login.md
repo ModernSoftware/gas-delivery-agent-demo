@@ -181,6 +181,11 @@ With `--trace`, the backend prints fixed diagnostic categories, never tokens, au
 | `MCP_HTTP_500` | The MCP server returned an internal failure; inspect its project/catalog/runtime, independently of Cognito sign-in. |
 | `MCP_CONNECT_FAILED` | MCP transport/initialization did not complete. A preceding HTTP category identifies a server response. |
 | `MCP_PREFLIGHT_FAILED` | Connection succeeded; inspect tool/resource/prompt discovery and the enabled issuer + user `sub` + browser client binding. |
+| `PREFLIGHT_TOOLS` / `PREFLIGHT_POLICY_*` / `PREFLIGHT_PROMPT_*` / `PREFLIGHT_PROFILE` | The check about to run. If preflight fails, the last such line identifies the step; it is not a success message. |
+| `PROFILE_ERROR/IDENTITY_NOT_LINKED` | No enabled mapping matched the authenticated issuer, human user `sub` and browser client. Follow section 4; the old machine binding does not cover a person. |
+| `PROFILE_ERROR/IDENTITY_MODE_MISMATCH` | The worker was started in local identity mode. Launch Forge with `GAS_IDENTITY_MODE=jwt`, then reload the project. |
+| `PROFILE_ERROR/TOOL_OR_TRANSPORT_ERROR` | The profile call failed without a recognized business code. Check Forge diagnostics and database availability; no raw error is printed. |
+| `PREFLIGHT_READY` | Tools, policy, prompt and current customer profile passed. |
 | `CHECKOUT_CONNECT_FAILED` / `TRACKING_CONNECT_FAILED` | A separate application-owned MCP connection failed during setup. |
 | `MCP_SESSION_SETUP_FAILED` | The overall setup failed; use the preceding category to locate the step. |
 | `SESSION_READY` | Login and MCP setup completed. |
@@ -194,6 +199,20 @@ npm run jwt:serve -- --config .jwt-lab/cognito-users.json
 Keep the existing web command and JSON configuration unchanged, and start a fresh login. If standalone works, investigate Forge's exposed catalog/request path. If it also fails, use the new trace categories to check the shared validator, pack and customer bindings. Do not disable JWT to make login pass.
 
 The Strands `MCPClient.stop...was never awaited` warning occurred during cleanup after failed initialization; it was not evidence of a bad Cognito password. The pinned SDK now has a narrow local lifecycle adapter covered by repeated HTTP 500 startup failures and normal MCP integration shutdown tests. No warnings are globally suppressed.
+
+`TOKENS_VERIFIED` followed by `MCP_PREFLIGHT_FAILED` means authentication succeeded but the application did not establish a usable customer session. It deliberately does not set a login cookie until these checks pass, so clicking the assistant starts login again. This is not, by itself, evidence of a browser cookie persistence problem.
+
+For a binding failure, use PgAdmin against the same database as Forge. Replace both placeholders locally; this query returns only the matched customer and enabled flag, not tokens or user attributes:
+
+```sql
+SELECT customer_id, enabled,
+       client_id = 'REPLACE_BROWSER_APP_CLIENT_ID' AS browser_client_matches
+FROM gas_demo.customer_identities
+WHERE issuer = 'https://cognito-idp.us-east-1.amazonaws.com/REPLACE_POOL_ID'
+  AND subject = 'REPLACE_ANA_USER_SUB';
+```
+
+Expect `customer-a`, `true`, `true` for the explicit Workshop 12 binding. No row means the user has not been mapped in this database. The section 4 binding command creates a missing mapping or re-enables an identical one, but intentionally refuses to reassign an existing mapping to a different client/customer. Do not edit the identity or grant a wildcard mapping to bypass a mismatch.
 
 ## References
 
