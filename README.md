@@ -2,7 +2,7 @@
 
 A Spanish-language, local-first lab demonstrating **Modern MCP Forge → MCPack → Strands Agents → Terraform/AWS**. Working fictional provider: **Gas a Casa — Demo**.
 
-**Current stage: Workshop 12 — browser login and customer identity verified locally.** Eight Forge-authored Node/Python tools cover products, owned history, quotation, explicit order confirmation and simulated delivery tracking. MCPack **0.10.0** and Forge **0.11.0** supply JWT validation and trusted identity; the demo maps that identity to a customer in PostgreSQL. The agent handles credentials outside the model, using either the separate machine lab or each signed-in customer's access token. [Live Cognito identity/ownership checks passed](docs/evidence/workshop-12-browser-login-rehearsal.md). The temporary Terraform/AWS rehearsal and publication review are next; everything currently remains a local synthetic lab.
+**Current stage: Workshop 13 — disposable AWS rehearsal prepared; live cloud acceptance pending.** Eight Forge-authored Node/Python tools cover products, owned history, quotation, explicit order confirmation and simulated delivery tracking. MCPack **0.10.0** and Forge **0.11.0** supply JWT validation and trusted identity; the demo maps that identity to a customer in PostgreSQL. [Live local Cognito identity/ownership checks passed](docs/evidence/workshop-12-browser-login-rehearsal.md). [Workshop 13](docs/workshops/13-aws-rehearsal.md) packages a real Forge export for one temporary AWS host while the UI stays local. It includes cost estimates, an automatic-stop backstop, Terraform, acceptance steps and teardown. No AWS apply runs automatically.
 
 Diego creates the Forge project, declares each tool and wires/tests its handler. Supporting code and infrastructure arrive incrementally through pull requests. His Forge-generated project, native manifest, Node/Python workers and named cases are committed under `gas-mcp-server/`.
 
@@ -17,7 +17,7 @@ git clone https://github.com/ModernSoftware/gas-delivery-agent-demo.git
 cd gas-delivery-agent-demo
 ```
 
-Workshops 1–11 are merged and accepted. Existing contributors can follow [Workshop 12](docs/workshops/12-browser-login.md) for human login, or retain the separate [Workshop 11](docs/workshops/11-jwt-identity.md) machine lab; both preserve the current database. For a new checkout only, create the local environment in Git Bash, macOS or Linux:
+Workshops 1–12 are merged and accepted. Existing contributors can continue with [Workshop 13](docs/workshops/13-aws-rehearsal.md), revisit [Workshop 12](docs/workshops/12-browser-login.md) for human login, or retain the separate [Workshop 11](docs/workshops/11-jwt-identity.md) machine lab. For a new checkout only, create the local environment in Git Bash, macOS or Linux:
 
 ```sh
 cp .env.example .env

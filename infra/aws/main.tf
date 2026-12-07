@@ -1,5 +1,6 @@
 data "aws_route53_zone" "existing" {
-  zone_id = var.hosted_zone_id
+  zone_id      = var.hosted_zone_id
+  private_zone = false
 }
 data "aws_ssm_parameter" "ami" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
@@ -113,7 +114,7 @@ resource "aws_iam_instance_profile" "host" {
   role        = aws_iam_role.host.name
 }
 resource "aws_instance" "demo" {
-  ami                                  = data.aws_ssm_parameter.ami.value
+  ami                                  = nonsensitive(data.aws_ssm_parameter.ami.value)
   instance_type                        = "t3.small"
   subnet_id                            = aws_subnet.demo.id
   vpc_security_group_ids               = [aws_security_group.demo.id]

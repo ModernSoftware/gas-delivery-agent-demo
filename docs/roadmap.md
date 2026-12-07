@@ -42,6 +42,8 @@ The article can be drafted while the last two gates run. Use **“From need to s
 
 ### Workshop 13 scope
 
+Implementation is available in [Workshop 13](workshops/13-aws-rehearsal.md): actual Forge export → mixed container → one disposable EC2 host, private PostgreSQL, public HTTPS/JWT, local user UI, cost/stop controls and teardown. The hostname remains an operator choice inside an existing Route 53 zone. The eight-hour infrastructure estimate is about USD 0.23 before usage-based extras; no cloud resources have been created or accepted by this implementation. Follow the [evidence template](evidence/workshop-13-aws-template.md) for the live rehearsal, then proceed to publication review and article/video.
+
 The required cloud deliverable is the **exported Node/Python MCP server on AWS**, consumed by the existing agent. The web/Strands process may remain local for this first rehearsal, as originally agreed; hosting the UI publicly is optional. That keeps the showcase focused on Forge authoring/testing/export and MCPack's independent runtime and trusted identity.
 
 1. Build a versioned container from the actual Forge export, including helper files and both language dependencies. Record repository/exporter commits, archive hash and image digest. Verify the human-login flow against it with Forge stopped.
