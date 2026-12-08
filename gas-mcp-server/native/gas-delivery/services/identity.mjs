@@ -3,9 +3,12 @@ export class IdentityError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 
+import { runtimeMode } from './runtime.mjs';
+
 export function identityMode(env = process.env) {
+  runtimeMode(env);
   const mode = env.GAS_IDENTITY_MODE ?? 'local';
-  if (!['local', 'jwt'].includes(mode) || env.APP_ENV !== 'local')
+  if (!['local', 'jwt'].includes(mode))
     throw new Error('Configura GAS_IDENTITY_MODE=local o jwt y APP_ENV=local para este laboratorio.');
   return mode;
 }

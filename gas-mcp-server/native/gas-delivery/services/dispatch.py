@@ -12,9 +12,15 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from shapely.geometry import Point, shape
+if __package__:
+    from .runtime import database_url, runtime_mode
+else:
+    from runtime import database_url, runtime_mode
 
 
 def local_database():
+    if runtime_mode() == 'aws-demo':
+        return database_url()
     value = os.environ.get('DATABASE_URL', '')
     url = urlsplit(value)
     if (os.environ.get('APP_ENV') != 'local' or url.scheme != 'postgresql'

@@ -1,0 +1,17 @@
+terraform {
+  required_version = ">= 1.9, < 2.0"
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.26"
+    }
+  }
+}
+
+provider "aws" {
+  region              = var.region
+  allowed_account_ids = [var.aws_account_id]
+  default_tags {
+    tags = { Project = var.name, Purpose = "disposable-gas-demo", ManagedBy = "Terraform" }
+  }
+}

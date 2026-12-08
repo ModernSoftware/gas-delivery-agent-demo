@@ -38,11 +38,13 @@ In anonymous local mode the customer is selected by `DEMO_CUSTOMER_ID` in develo
 
 In JWT mode, Forge 0.11.0 or standalone MCPack 0.10.0 validates each request and supplies a trusted principal to Node and Python. The handlers resolve an enabled `(issuer, subject)` binding in `customer_identities`, optionally pinned to a client ID, on each call. They never fall back to the fixture customer. The agent's application layer obtains and renews tokens; its model and browser never receive credentials. See [ADR 002](decisions/002-jwt-machine-identity.md) and [Workshop 11](workshops/11-jwt-identity.md).
 
-## Future deployment
+## Disposable AWS deployment (Workshop 13)
 
-Export the actual native source, install its locked dependencies, prove it runs with Forge stopped, then containerize that artifact. Terraform will provision an authenticated HTTPS MCP service and durable data for a bounded AWS rehearsal. A locally running Strands agent may call Bedrock inference and the AWS MCP endpoint; hosting the agent itself in AWS is a separate choice.
+The actual Forge native export becomes a Node/Python container. The preparer adapts only the Python executable, records export/image provenance, and bundles images in private S3. Terraform provisions one t3.small EC2 host, encrypted disposable disk, Elastic IP, an A record in an existing public Route 53 zone, and SSM administration. Caddy terminates public HTTPS; MCPack and PostgreSQL have no published host ports. The Strands UI remains local and calls the authenticated HTTPS MCP endpoint using per-session Cognito user tokens. Model inference remains local UI → Bedrock.
 
-Cloud infrastructure is not implemented yet. Workshop 12 adds user login to the local website; its [live identity/ownership rehearsal](evidence/workshop-12-browser-login-rehearsal.md) passed. The final human-login export flow is part of the deployment rehearsal. The website, checkout and delivery simulation remain loopback-only. There is no deployment toggle that can make the synthetic identity safe for public use.
+The explicit `APP_ENV=aws-demo` native runtime requires JWT mode and the private `db:5432/gas_delivery_demo` service with generated credentials. It never uses `DEMO_CUSTOMER_ID`. Existing local DB/reset/identity commands retain their loopback guards. A separate container operator binds users and advances dispatch; these operations are not MCP tools. An SSM SecureString supplies runtime secrets outside Terraform state and the image. The local UI receives the same checkout secret through an ignored file, not through model context.
+
+Restart preserves database/certificate volumes and checksum-checked seeding preserves existing orders. Instance replacement/destroy deletes the synthetic cloud data. A stop timer limits unattended compute, but teardown must also remove disk/IP/S3 and the externally created secret. This is a single-host lab with no HA promise. The [AWS rehearsal evidence](evidence/2026-12-08-aws-rehearsal.md) records successful remote order/tracking and customer isolation on a repaired deployment, fresh-container CI, and the remaining unpatched AWS repetition and teardown. Public UI hosting and cross-origin embedding are separate work.
 
 ## Spanish web boundary
 

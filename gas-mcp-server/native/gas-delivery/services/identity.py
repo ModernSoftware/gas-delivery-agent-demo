@@ -1,6 +1,7 @@
 """Resolve the same trusted principal contract used by the Node worker."""
 import os
 from collections.abc import Mapping
+from services.runtime import runtime_mode
 
 
 class IdentityError(Exception):
@@ -10,8 +11,9 @@ class IdentityError(Exception):
 
 
 def identity_mode():
+    runtime_mode()
     mode = os.environ.get('GAS_IDENTITY_MODE', 'local')
-    if mode not in {'local', 'jwt'} or os.environ.get('APP_ENV') != 'local':
+    if mode not in {'local', 'jwt'}:
         raise RuntimeError('Configura GAS_IDENTITY_MODE=local o jwt y APP_ENV=local.')
     return mode
 

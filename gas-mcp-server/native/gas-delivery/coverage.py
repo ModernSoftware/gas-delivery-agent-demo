@@ -6,24 +6,17 @@ import psycopg
 from psycopg.rows import dict_row
 from shapely.geometry import Point, shape
 from services.identity import IdentityError, identity_mode, resolve_customer
+from services.runtime import database_url as configured_database
 
 
 def create_worker(context):
-    if os.environ.get('APP_ENV') != 'local':
-        raise RuntimeError('Este ejemplo requiere APP_ENV=local.')
-
     mode = identity_mode()
     fixed_customer = os.environ.get('DEMO_CUSTOMER_ID')
 
     if mode == 'local' and fixed_customer not in {f'customer-{letter}' for letter in 'abcde'}:
         raise RuntimeError('Configura un cliente ficticio válido.')
 
-    database_url = os.environ.get('DATABASE_URL', '')
-    url = urlsplit(database_url)
-
-    if (url.scheme != 'postgresql' or url.hostname != '127.0.0.1'
-            or url.path != '/gas_delivery_demo' or url.query or url.fragment):
-        raise RuntimeError('Configura la base local de demostración.')
+    database_url = configured_database()
 
     def result(payload, is_error=False):
         return {

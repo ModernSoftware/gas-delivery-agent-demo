@@ -1,6 +1,6 @@
 # Roadmap and backlog
 
-Updated 7 December 2026 to reflect the agreed local-first and hands-on Forge workflow. This supersedes the initial identity-first planning archive. Stages below are planning groups; GitHub Issues are the work tracker.
+Updated 8 December 2026 to reflect the agreed local-first and hands-on Forge workflow. This supersedes the initial identity-first planning archive. Stages below are planning groups; GitHub Issues are the work tracker.
 
 PR #12 is merged: the foundation, five Node/Python tools, policy resource and Spanish prompt are implemented. Diego authored their bindings through Forge; all 30 named tool cases have the expected assertions. PR #13 adds Spanish fact views, bounded complete history, thinking-block filtering and sanitized diagnostics. The follow-up Nova/standalone rehearsal passed the supplied scenarios. [Export evidence](evidence/2026-11-20-standalone-rehearsal.md) records the archive hash, clean installation, matching verifier reports and the initial database startup failure.
 
@@ -34,13 +34,15 @@ Work one gate at a time. The repository stays private until the publication gate
 | --- | --- | --- |
 | 11 | Gas JWT identity integration — accepted | [Acceptance evidence](evidence/workshop-11-jwt-rehearsal.md): two mapped clients, Forge/export, Cognito ownership checks, confirmation/tracking and disabled-binding rejection |
 | 12 | Customer login — local identity/ownership rehearsal accepted | [Workshop 12 evidence](evidence/workshop-12-browser-login-rehearsal.md): live Cognito sign-in and ownership checks plus automated checkout/tracking/logout coverage; final human-login export flow joins gate 13 |
-| 13 | Terraform/AWS rehearsal | Fresh Forge export with Forge stopped, container artifact, explicit deployment configuration, authenticated HTTPS, private database/secrets setup, cost controls, remote agent checks and documented teardown; no instance left running |
+| 13 | Terraform/AWS rehearsal — remote flow demonstrated | [8 December evidence](evidence/2026-12-08-aws-rehearsal.md): Ana order/tracking and Comercio denial work on the repaired AWS deployment; both fixes pass fresh-container CI. Teardown and a short unpatched AWS repetition remain before publication |
 | 14 | Public demo release | Clean-install workshop rehearsal, fresh dependency/application review, secret/history and license review, reproducible sample config, no live credentials or private data; then explicitly change repository visibility |
 | 15 | Article and short video | Publishable walkthrough with tested versions, diagrams, evidence and limitations; record Forge authoring → tests → Node/Python export → Strands → authenticated deployment → teardown |
 
 The article can be drafted while the last two gates run. Use **“From need to solution: building and deploying an MCP server with MCPack and Modern MCP Forge”** as a working title. Keep a concise video: the user's need, one tool authored/tested in Forge, the independent export, authenticated order/confirmation/tracking, then the deployment/teardown proof. Payment/refund, onboarding review, more cities and a richer chat experience are extensions, not requirements for this first public demo.
 
 ### Workshop 13 scope
+
+Implementation is available in [Workshop 13](workshops/13-aws-rehearsal.md): actual Forge export → mixed container → one disposable EC2 host, private PostgreSQL, public HTTPS/JWT, local user UI, cost/stop controls and teardown. The hostname remains an operator choice inside an existing Route 53 zone. Diego's [8 December AWS rehearsal](evidence/2026-12-08-aws-rehearsal.md) demonstrates order/tracking and customer isolation after two deployment repairs. Both repairs are committed and pass fresh-container CI. Destroy the current rehearsal after saving evidence; record teardown before closing #9. Complete one short deployment from newly prepared artifacts without hotfixes before public publication, preferably while capturing the video. Article drafting and publication review can proceed meanwhile; no new product features are required. Use the [evidence template](evidence/workshop-13-aws-template.md) to retain the distinction between live and automated checks.
 
 The required cloud deliverable is the **exported Node/Python MCP server on AWS**, consumed by the existing agent. The web/Strands process may remain local for this first rehearsal, as originally agreed; hosting the UI publicly is optional. That keeps the showcase focused on Forge authoring/testing/export and MCPack's independent runtime and trusted identity.
 

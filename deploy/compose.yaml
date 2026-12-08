@@ -1,0 +1,56 @@
+name: gas-rehearsal
+services:
+  db:
+    image: ${POSTGRES_IMAGE:?}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_DB: gas_delivery_demo
+      POSTGRES_PASSWORD_FILE: /run/secrets/database-password
+    volumes:
+      - ./runtime/database-password:/run/secrets/database-password:ro
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U demo -d gas_delivery_demo']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 512m
+    logging: &logging
+      driver: json-file
+      options: {max-size: 5m, max-file: '2'}
+    networks: [database]
+  mcp:
+    image: ${GAS_IMAGE:?}
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    volumes:
+      - ./runtime:/run/gas:ro
+    read_only: true
+    tmpfs: ['/tmp:size=64m,mode=1777']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 768m
+    pids_limit: 128
+    logging: *logging
+    networks: [database, edge]
+  proxy:
+    image: ${CADDY_IMAGE:?}
+    restart: unless-stopped
+    depends_on: [mcp]
+    ports: ['80:80', '443:443']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+    mem_limit: 128m
+    logging: *logging
+    networks: [edge]
+volumes:
+  postgres:
+  certificates:
+  caddy_config:
+networks:
+  database: {internal: true}
+  edge:
