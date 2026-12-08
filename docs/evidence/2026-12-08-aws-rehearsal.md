@@ -1,6 +1,6 @@
 # Workshop 13 — remote order and ownership rehearsal
 
-Reviewed 8 December 2026. Diego reports successful order creation for Ana, dispatch/tracking on the AWS deployment, and rejection when Comercio requests that order's details or tracking. This accepts the demonstrated remote business flow. The instance was repaired during this rehearsal; a completely unpatched AWS deployment and completed teardown are not yet evidenced.
+Reviewed 8 December 2026. Diego reports successful order creation for Ana, dispatch/tracking on the AWS deployment, and rejection when Comercio requests that order's details or tracking. This accepts the demonstrated remote business flow. The instance was repaired during this rehearsal; a completely unpatched AWS deployment is not yet evidenced. A later supplied transcript records Terraform teardown and the separate runtime-secret deletion command.
 
 ## Live evidence supplied
 
@@ -34,8 +34,19 @@ CI validates freshly built artifacts and the two repaired paths. It does not pro
 
 ## Decision and remaining evidence
 
-PR #21's implementation is suitable to merge once its required checks are green; this does not close every publication gate. Further UI/authentication features are not required. Record the current teardown next and keep a short fresh AWS rehearsal as the final reproducibility check before publishing the repository/tutorial.
+PR #21 is merged as `74eec2b0301539becab81e4c6e93806faf39f247`. Further UI/authentication features are not required. Teardown is recorded below; keep a short fresh AWS rehearsal as the final reproducibility check before publishing the repository/tutorial.
 
 For that check, use the reviewed revision in a new checkout/worktree with a newly prepared/exported/built artifact and new Terraform state, after the current infrastructure and external secret have been removed. Follow the normal Workshop 13 commands, with no host recovery script or patched operator mount. Verify startup, ordinary user binding, authenticated order/confirmation/tracking, cross-customer denial, restart/retry behavior and teardown. This can be the video capture run.
 
-Pending evidence: current Terraform destroy and empty state; deletion of the external SSM parameter and residual-resource check; the fresh unpatched AWS run; live checks not reported in this capture (such as duplicate-confirmation recovery, logout, anonymous challenge, restart persistence and final delivered state). Automated coverage is recorded separately above, rather than silently promoted to manual acceptance.
+## Teardown follow-up
+
+Diego supplied a second terminal transcript on 8 December 2026 after the rehearsal:
+
+- A saved destroy plan listed **0 to add, 0 to change, 18 to destroy**.
+- Applying that plan ended with **“Apply complete! Resources: 0 added, 0 changed, 18 destroyed.”** The recorded removals include the instance, Elastic IP, temporary DNS record, S3 bundle/bucket and associated networking/IAM resources.
+- `uv run --project agent --frozen python scripts/cloud.py delete-secret` returned to the prompt without a reported error. The script verifies the configured account and invokes SSM deletion for this rehearsal's runtime parameter. The transcript does not contain a separate read-back check.
+- `terraform -chdir=infra/aws state list` returned no entries.
+
+This accepts the supplied Terraform teardown evidence and records successful completion as reported by the separate secret-delete command. Existing Cognito resources and the Route 53 hosted zone were reused, outside this disposable Terraform stack. Empty state is not an account-wide inventory or billing audit, and no such audit is claimed. Account identifiers, hostname and raw state are omitted from this record.
+
+Pending evidence: residual-resource/billing review beyond the recorded stack; the fresh unpatched AWS run; live checks not reported in this capture (such as duplicate-confirmation recovery, logout, anonymous challenge, restart persistence and final delivered state). Automated coverage is recorded separately above, rather than silently promoted to manual acceptance. The [article draft](../publication/article.md) preserves the distinction between the repaired live run and fresh-container CI.
