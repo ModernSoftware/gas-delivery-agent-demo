@@ -7,6 +7,18 @@ on:
 permissions:
   contents: read
 jobs:
+  host-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        python: ['3.9', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests -p test_cloud_host.py -v
   terraform:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -46,6 +58,18 @@ jobs:
           bun x svelte-kit sync
       - name: Export actual mixed-language pack through Forge
         run: bun tests/support/forge-cloud-export.mjs forge-source . /tmp/gas-export.tar.gz
+      - name: Build using the containerd image store, like Docker Desktop
+        run: |
+          sudo python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path('/etc/docker/daemon.json')
+          c = json.loads(p.read_text()) if p.exists() else {}
+          c.setdefault('features', {})['containerd-snapshotter'] = True
+          p.write_text(json.dumps(c))
+          PY
+          sudo systemctl restart docker
+          docker info --format '{{json .DriverStatus}}'
       - name: Prepare and build offline cloud artifact
         run: |
           python - <<'PY'
@@ -59,6 +83,18 @@ jobs:
           PY
           python scripts/cloud.py prepare --export /tmp/gas-export.tar.gz --config /tmp/gas-config.json
           python scripts/cloud.py build
+      - name: Load into the classic image store, like the Amazon Linux host
+        run: |
+          sudo python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path('/etc/docker/daemon.json')
+          c = json.loads(p.read_text())
+          c['features']['containerd-snapshotter'] = False
+          p.write_text(json.dumps(c))
+          PY
+          sudo systemctl restart docker
+          docker info --format '{{json .DriverStatus}}'
       - name: Container persistence, Node/Python, checkout, dispatch and authentication boundary
         run: python scripts/test-cloud-container.py
       - name: Save non-secret build provenance

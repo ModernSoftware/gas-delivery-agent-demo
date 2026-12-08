@@ -104,7 +104,7 @@ Leave the old local scope in place if you still need local workshops. The new re
 
 ```bash
 aws sts get-caller-identity
-terraform -chdir=infra/aws init -lockfile=readonly
+terraform -chdir=infra/aws init
 terraform -chdir=infra/aws fmt -check -recursive
 terraform -chdir=infra/aws validate
 terraform -chdir=infra/aws test
@@ -114,6 +114,8 @@ terraform -chdir=infra/aws plan \
 ```
 
 `terraform test` uses a mock AWS provider: it creates no resources. The real plan reads your existing zone and current Amazon Linux 2023 AMI. The provider refuses another AWS account. Check the plan for only the documented lab resources, the correct DNS name/zone, encrypted disposable disk, and the stop timer. There must be no replacement of your existing Cognito pool or hosted zones.
+
+Use ordinary `init` on your workstation so Terraform can add the checksum for your platform (for example Windows) after verifying the signed provider package. It retains the locked version unless you explicitly request an upgrade. Review `git diff -- infra/aws/.terraform.lock.hcl`: adding platform hashes is expected; do not delete the lock file or use `-upgrade` to resolve this. CI uses `-lockfile=readonly` on its already locked Linux platform. Terraform provider checksums are separate from the Docker image/archive checks in the bootstrap.
 
 State is local under `infra/aws`, excluded from git. Keep it on a protected/encrypted computer and retain it until teardown succeeds. The secret is deliberately **not** a Terraform resource/data value and is absent from the plan, state, image and S3 bundle. The SSM parameter below is an external resource that requires explicit cleanup.
 
@@ -144,6 +146,45 @@ systemctl list-timers gas-stop.timer --no-pager
 ```
 
 The first boot installs Docker, downloads and verifies the bundle, loads the exact images, loads runtime secrets, applies checksum-checked migrations and seeds only an empty scenario. Subsequent service starts preserve orders and inventory. DNS propagation and initial certificate issuance can take several minutes. Do not repeatedly recreate the instance to troubleshoot TLS; inspect the proxy log and DNS first. Avoid printing `runtime/*`, container environment variables or AWS token output.
+
+### Recover an earlier bundle with image-ID mismatches
+
+Docker's classic image store reports an image's configuration digest as `.Id`; the containerd store can report a manifest/index digest. A bundle built on Docker Desktop can therefore load correctly on Amazon Linux while all three displayed IDs differ. Earlier Workshop 13 bootstrap code compared those different representations directly and stopped before creating containers.
+
+The corrected bootstrap verifies the whole image archive SHA-256, resolves each tag's configuration digest from `manifest.json`, and accepts only that digest or the original build-store ID. It also compares the loaded Linux/amd64 platform and ordered filesystem layer digests. New bundles record both `imageIds` (build-store provenance) and `imageConfigIds` (portable config digests). Existing evidence is never rewritten to match an arbitrary loaded image. CI now builds with containerd, switches its disposable runner to the classic store, loads the archive, and runs the same host checks before the container tests.
+
+For an **already deployed** earlier bundle, retain your original `.cloud` directory, Terraform state and runtime secret. Pull this branch's fix without rebuilding, preparing again or reapplying Terraform. From your local repository:
+
+```bash
+git pull --ff-only
+terraform -chdir=infra/aws output -json > .cloud/aws-outputs.json
+uv run --project agent --frozen python scripts/cloud.py recovery
+```
+
+This only creates `.cloud/recover-host.sh` and `.cloud/recover-host.json`. Review the script: it targets the instance in your Terraform outputs, checks the original deployed bundle hash, refuses unexpected changes to `host.py`, and verifies the already loaded images before replacing the bootstrap. It backs up the old script and restarts the service. It does not download images, change evidence, regenerate secrets, reset data or replace the instance. The payload contains code and hashes, not credentials.
+
+Using the same AWS profile/account as the deployment, send that prepared command:
+
+```bash
+aws sts get-caller-identity
+aws ssm send-command --region us-east-1 \
+  --cli-input-json file://.cloud/recover-host.json \
+  --query Command.CommandId --output text
+```
+
+The returned command ID means **submitted**, not completed. After it finishes, use your existing SSM shell to inspect:
+
+```bash
+cd /opt/gas
+systemctl status gas-demo.service --no-pager -l
+journalctl -u gas-demo.service -n 40 --no-pager
+./compose ps -a
+systemctl list-timers gas-stop.timer --no-pager
+```
+
+Expected: the service is `active (exited)` because it is a oneshot launcher, and `db`, `mcp`, and `proxy` are running. The automatic stop deadline is unchanged. A failed repair leaves the previous script in place if image verification fails; inspect the Run Command output for the named stage. Do not remove checksum checks or edit `evidence.json` to force startup. This repair is separate from Terraform's provider lock file.
+
+If your IAM permissions allow Session Manager but not Run Command, paste the **entire generated** `.cloud/recover-host.sh` into the root SSM shell instead. Do not run that shell script on your workstation. It performs the same checks.
 
 From your local terminal, substitute the chosen hostname:
 

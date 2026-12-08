@@ -1,6 +1,8 @@
 """Workshop 13 artifact preparation. AWS mutations are separate, explicit commands."""
 import argparse
+import base64
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -29,8 +31,18 @@ def write_json(path, value):
 
 
 def sha(path):
+    digest = hashlib.sha256()
     with path.open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def host_module():
+    spec = importlib.util.spec_from_file_location('gas_host', ROOT / 'deploy/host.py')
+    host = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(host)
+    return host
 
 
 def configuration(path):
@@ -172,6 +184,8 @@ def build():
     evidence['composeSha256'] = sha(stage / 'compose')
     run(['docker', 'save', '-o', str(stage / 'images.tar'), *image_names.values()])
     evidence['imagesArchiveSha256'] = sha(stage / 'images.tar')
+    identities = host_module().archive_identities(stage / 'images.tar', image_names.values())
+    evidence['imageConfigIds'] = {tag: value['configId'] for tag, value in identities.items()}
     write_json(stage / 'evidence.json', evidence)
     write_json(OUT / 'evidence.json', evidence)
     (stage / '.env').write_text(''.join(f'{k}={v}\n' for k, v in image_names.items()))
@@ -229,19 +243,86 @@ def secret_command(delete=False):
         print('Runtime secret stored as a Standard SecureString. No secret entered Terraform state.')
 
 
+def recovery():
+    """Generate a reviewable SSM command; do not call AWS or rebuild the bundle."""
+    c = configuration(OUT / 'config.json')
+    outputs = json.loads((OUT / 'aws-outputs.json').read_text())
+    instance = outputs['instance_id']['value']
+    expected_bundle = outputs['bundle_sha256']['value']
+    if (not re.fullmatch(r'i-[a-f0-9]{17}', instance)
+            or not re.fullmatch(r'[a-f0-9]{64}', expected_bundle)
+            or outputs['mcp_url']['value'] != 'https://' + c['hostname'] + '/mcp'
+            or outputs['external_secret_parameter']['value'] != '/' + c['name'] + '/runtime'
+            or sha(OUT / 'bundle.tar.gz') != expected_bundle):
+        raise ValueError('Recovery outputs must match the original deployed bundle and configuration')
+    with tarfile.open(OUT / 'bundle.tar.gz', 'r:gz') as archive:
+        old_host = archive.extractfile('host.py').read()
+    host = (ROOT / 'deploy/host.py').read_bytes()
+    old_sha = hashlib.sha256(old_host).hexdigest()
+    new_sha = hashlib.sha256(host).hexdigest()
+    encoded = base64.b64encode(host).decode('ascii')
+    # The payload contains code and public hashes only. Verify before replacing
+    # host.py, preserve the original, and leave images, evidence and secrets alone.
+    script = f'''set -eu
+cd /opt/gas
+python3 - <<'PY'
+import base64, hashlib, os
+from pathlib import Path
+os.umask(0o077)
+def digest(path):
+    h = hashlib.sha256()
+    with Path(path).open('rb') as f:
+        for chunk in iter(lambda: f.read(1024*1024), b''):
+            h.update(chunk)
+    return h.hexdigest()
+if digest('bundle.tar.gz') != '{expected_bundle}':
+    raise SystemExit('Recovery refused: different deployed bundle.')
+if digest('host.py') not in {{'{old_sha}', '{new_sha}'}}:
+    raise SystemExit('Recovery refused: host.py has other changes.')
+data = base64.b64decode('{encoded}', validate=True)
+if hashlib.sha256(data).hexdigest() != '{new_sha}':
+    raise SystemExit('Recovery payload checksum mismatch.')
+Path('host.recovery.py').write_bytes(data)
+PY
+python3 /opt/gas/host.recovery.py --verify-images-only
+python3 - <<'PY'
+from pathlib import Path
+import os
+os.umask(0o077)
+backup = Path('host.before-recovery.py')
+if not backup.exists():
+    backup.write_bytes(Path('host.py').read_bytes())
+Path('host.recovery.py').replace('host.py')
+PY
+systemctl restart gas-demo.service
+systemctl status gas-demo.service --no-pager -l
+'''
+    with (OUT / 'recover-host.sh').open('w', encoding='utf-8', newline='\n') as stream:
+        stream.write(script)
+    write_json(OUT / 'recover-host.json', {'DocumentName': 'AWS-RunShellScript', 'InstanceIds': [instance],
+        'Comment': 'Verify archived images and repair gas rehearsal bootstrap', 'TimeoutSeconds': 600,
+        'Parameters': {'commands': [script], 'executionTimeout': ['600']}})
+    print('Prepared .cloud/recover-host.sh and .cloud/recover-host.json; no AWS command was sent.')
+    print('Review the script, then run:')
+    print('aws ssm send-command --region ' + c['region'] +
+          ' --cli-input-json file://.cloud/recover-host.json --query Command.CommandId --output text')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     p = commands.add_parser('prepare')
     p.add_argument('--export', required=True)
     p.add_argument('--config', required=True)
-    for name in ('build', 'put-secret', 'delete-secret'):
+    for name in ('build', 'put-secret', 'delete-secret', 'recovery'):
         commands.add_parser(name)
     args = parser.parse_args()
     if args.command == 'prepare':
         prepare(args)
     elif args.command == 'build':
         build()
+    elif args.command == 'recovery':
+        recovery()
     else:
         secret_command(args.command == 'delete-secret')
 

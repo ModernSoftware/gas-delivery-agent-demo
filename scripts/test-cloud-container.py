@@ -1,5 +1,6 @@
 """Linux CI only: actual exported image plus private PostgreSQL, no AWS or inference."""
 import json
+import importlib.util
 from pathlib import Path
 import shutil
 import subprocess
@@ -17,6 +18,13 @@ def compose(*args, **kwargs):
 
 
 try:
+    spec = importlib.util.spec_from_file_location('gas_host', BUNDLE / 'host.py')
+    host = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(host)
+    host.ROOT = BUNDLE
+    # Exercise the exact EC2 verification, including docker load. CI builds with
+    # containerd and loads into the classic store, as Docker Desktop -> AL2023 does.
+    host.verified_images()
     runtime = BUNDLE / 'runtime'
     runtime.mkdir(exist_ok=True)
     shutil.copyfile(ROOT / '.cloud/secrets.json', runtime / 'secrets.json')
