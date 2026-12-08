@@ -207,6 +207,45 @@ cd /opt/gas
 
 The operator reads issuer/client from the fixed cloud JWT configuration. It refuses to reassign an existing subject to a different customer. These commands are not MCP capabilities and are never offered to the model.
 
+The cloud seed contains **no identity bindings**. Schema migrations and synthetic fixtures are included in the artifact; your local PostgreSQL database, real Cognito subjects and local bindings are not exported. Repeating the exact same binding is safe; changing its customer or browser client is refused. Operator failures distinguish `BIND_ARGUMENTS_INVALID`, `BIND_CONFIGURATION_INVALID`, `BIND_DATABASE_FAILED` and `BINDING_CONFLICT` without printing credentials or database error payloads.
+
+### Binding workaround for an already built early Workshop 13 image
+
+An earlier cloud operator left `customer_id` and `client_id` unqualified in the `ON CONFLICT ... WHERE` condition. PostgreSQL considers them ambiguous against `EXCLUDED`, even for a new binding. This is fixed in `deploy/operator.mjs`, and container CI now exercises the actual launcher/CLI on an empty identity table, exact retries, re-enabling, malformed subjects, and refused customer/client reassignment.
+
+For that already deployed image, avoid rebuilding or replacing the instance just to create the two bindings. In the root SSM shell, copy the non-secret operator code and apply this narrowly checked correction:
+
+```bash
+cd /opt/gas
+./compose cp mcp:/app/export/pack/cloud-operator.mjs ./cloud-operator.fixed.mjs
+python3 - <<'PY'
+from pathlib import Path
+p = Path('cloud-operator.fixed.mjs')
+text = p.read_text()
+old = 'WHERE customer_id=EXCLUDED.customer_id AND client_id=EXCLUDED.client_id'
+new = 'WHERE customer_identities.customer_id=EXCLUDED.customer_id AND customer_identities.client_id=EXCLUDED.client_id'
+if text.count(old) != 1:
+    raise SystemExit('Unexpected operator version; no patch applied.')
+p.write_text(text.replace(old, new))
+p.chmod(0o444)
+print('Operator copy corrected; the image and database were not changed.')
+PY
+```
+
+Use the corrected file in a temporary operator container on the existing private database network:
+
+```bash
+./compose run --rm --no-deps \
+  -v /opt/gas/cloud-operator.fixed.mjs:/app/export/pack/cloud-operator.mjs:ro \
+  mcp bind ANA_SUB_UUID customer-a
+
+./compose run --rm --no-deps \
+  -v /opt/gas/cloud-operator.fixed.mjs:/app/export/pack/cloud-operator.mjs:ro \
+  mcp bind COMERCIO_SUB_UUID customer-b
+```
+
+These use the same mounted JWT configuration and secrets as the running server and preserve the refusal to reassign a different binding. The temporary container exits after the command; the running MCP/proxy/database are unchanged. For this older image, continue to use the mounted command for any retry; ordinary `compose exec ... bind` still uses the old baked-in file. Future freshly prepared images include the permanent fix. Never delete existing bindings just to silence this error.
+
 Stop Forge and all local exported MCP instances. From the gas repository on your computer:
 
 ```bash
