@@ -8,7 +8,8 @@ permissions:
   contents: read
 jobs:
   host-verification:
-    runs-on: ubuntu-latest
+    # Python 3.9 matches AL2023; setup-python has no 3.9 build for Ubuntu 26.04.
+    runs-on: ubuntu-22.04
     timeout-minutes: 5
     strategy:
       matrix:
